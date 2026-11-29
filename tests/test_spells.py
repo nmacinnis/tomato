@@ -186,6 +186,62 @@ def test_sheet_cant_set_a_spells_dice():
         sheets_with({"name": "Cantrip: Mind Sliver", "spell": "Mind Sliver", "dice": "[]"})
 
 
+# ── Save / attack ─────────────────────────────────────────────────────────────
+
+# Checked by hand against each spell's 5e.tools page (2024 PHB where it's in it).
+# Spells not listed force no save and make no attack roll.
+EXPECTED_SAVES = {
+    "Arms of Hadar": "Strength",
+    "Calm Emotions": "Charisma",
+    "Catapult": "Dexterity",
+    "Charm Person": "Wisdom",
+    "Counterspell": "Constitution",
+    "Detect Thoughts": "Wisdom",  # only to probe deeper
+    "Dissonant Whispers": "Wisdom",
+    "Friends": "Wisdom",
+    "Hunger of Hadar": "Dexterity",
+    "Levitate": "Constitution",  # only an unwilling target
+    "Maximilian's Earthen Grasp": "Strength",
+    "Mind Sliver": "Intelligence",
+    "Slow": "Wisdom",  # not the Dexterity saving throw penalty it gives
+    "Wither and Bloom": "Constitution",
+}
+EXPECTED_ATTACKS = {"Sorcerous Burst": "Ranged"}
+
+
+def test_every_spell_has_its_hand_checked_save_or_attack():
+    assert {n: s["save"] for n, s in SPELLS.items() if "save" in s} == EXPECTED_SAVES
+    assert {n: s["attack"] for n, s in SPELLS.items() if "attack" in s} == EXPECTED_ATTACKS
+    assert not EXPECTED_SAVES.keys() & EXPECTED_ATTACKS.keys(), "a spell has a save or an attack, not both"
+
+
+@pytest.mark.parametrize("name", sorted(n for n, s in SPELLS.items() if "rules_text" in s))
+def test_srd_spell_save_or_attack_matches_its_rules_text(name):
+    text = SPELLS[name]["rules_text"]
+    # "makes a Wisdom saving throw", "succeed on a Constitution saving throw", …;
+    # leaves out penalties like Slow's "-2 penalty to AC and Dexterity saving throws".
+    forced = set(re.findall(r"(?:make|makes|succeed on|succeeds on) an? (\w+) saving throw", text))
+    spell = SPELLS[name]
+    assert forced == ({spell["save"]} if "save" in spell else set())
+    attack = re.search(r"\b(ranged|melee) spell attack", text, re.IGNORECASE)
+    assert (attack.group(1).title() if attack else None) == spell.get("attack")
+
+
+def test_seeding_stores_a_spells_save_and_attack(conn):
+    seed(
+        conn,
+        character=CHARACTER,
+        abilities=[
+            {"name": "Spell: Slow (3rd)", "spell": "Slow", "type": "action"},
+            {"name": "Cantrip: Sorcerous Burst", "spell": "Sorcerous Burst", "type": "action"},
+        ],
+    )
+
+    slow, burst = ability(conn, "Spell: Slow (3rd)"), ability(conn, "Cantrip: Sorcerous Burst")
+    assert (slow["save"], slow["attack"]) == ("Wisdom", "")
+    assert (burst["save"], burst["attack"]) == ("", "Ranged")
+
+
 def sheets_with(*abilities):
     from characters import Sheet
 

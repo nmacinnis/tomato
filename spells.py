@@ -17,6 +17,10 @@ Rules text uses a small markdown subset: blank-line paragraphs, `- ` list items,
 dice the target rolls or loses (Mind Sliver's 1d4 off a save), Hit Dice spent, and
 upcast dice. Leave `dice` out for a spell that rolls none. `cantrip_scaling` marks a
 cantrip whose dice multiply at character levels 5, 11 and 17 (2d6, 3d6, 4d6).
+
+`save` is the ability a spell's saving throw uses ("Wisdom"), listed even when the save
+only sometimes happens (Levitate's unwilling target). `attack` ("Ranged" or "Melee") marks
+a spell that makes a spell attack roll instead. A spell has at most one of the two.
 """
 
 SPELLS = {
@@ -27,6 +31,7 @@ SPELLS = {
         "components": "V, S",
         "duration": "Instantaneous",
         "concentration": 0,
+        "save": "Strength",
         "dice": [("2d6", "Necrotic")],
         "rules_url": "https://5e.tools/spells.html#arms%20of%20hadar_xphb",
     },
@@ -37,6 +42,7 @@ SPELLS = {
         "components": "V, S",
         "duration": "1 minute",
         "concentration": 1,
+        "save": "Charisma",
         "rules_text": (
             "**Casting Time:** Action\n"
             "\n"
@@ -59,6 +65,7 @@ SPELLS = {
         "components": "S",
         "duration": "Instantaneous",
         "concentration": 0,
+        "save": "Dexterity",
         "dice": [("3d8", "Bludgeoning")],
         "rules_url": "https://5e.tools/spells.html#catapult_xge",
     },
@@ -69,6 +76,7 @@ SPELLS = {
         "components": "V, S",
         "duration": "1 hour",
         "concentration": 0,
+        "save": "Wisdom",
         "rules_text": (
             "**Casting Time:** Action\n"
             "\n"
@@ -89,6 +97,7 @@ SPELLS = {
         "components": "S",
         "duration": "Instantaneous",
         "concentration": 0,
+        "save": "Constitution",
         "rules_text": (
             "**Casting Time:** Reaction, which you take when you see a creature within 60 feet of "
             "yourself casting a spell with Verbal, Somatic, or Material components\n"
@@ -106,6 +115,7 @@ SPELLS = {
         "components": "V, S, M (1 Copper Piece)",
         "duration": "1 minute",
         "concentration": 1,
+        "save": "Wisdom",
         "rules_text": (
             "**Casting Time:** Action\n"
             "\n"
@@ -140,6 +150,7 @@ SPELLS = {
         "components": "V",
         "duration": "Instantaneous",
         "concentration": 0,
+        "save": "Wisdom",
         "dice": [("3d6", "Psychic")],
         "rules_text": (
             "**Casting Time:** Action\n"
@@ -188,6 +199,7 @@ SPELLS = {
         "components": "S, M (some makeup)",
         "duration": "1 minute",
         "concentration": 1,
+        "save": "Wisdom",
         "rules_url": "https://5e.tools/spells.html#friends_xphb",
     },
     "Goodberry": {
@@ -229,6 +241,7 @@ SPELLS = {
         "components": "V, S, M (a pickled tentacle)",
         "duration": "1 minute",
         "concentration": 1,
+        "save": "Dexterity",
         "dice": [("2d6", "Cold"), ("4d6", "Acid")],
         "rules_url": "https://5e.tools/spells.html#hunger%20of%20hadar_xphb",
     },
@@ -239,6 +252,7 @@ SPELLS = {
         "components": "V, S, M (a metal spring)",
         "duration": "10 minutes",
         "concentration": 1,
+        "save": "Constitution",
         "rules_text": (
             "**Casting Time:** Action\n"
             "\n"
@@ -302,6 +316,7 @@ SPELLS = {
         "components": "V, S, M (a miniature hand sculpted from clay)",
         "duration": "1 minute",
         "concentration": 1,
+        "save": "Strength",
         "dice": [("2d6", "Bludgeoning")],
         "rules_url": "https://5e.tools/spells.html#maximilian's%20earthen%20grasp_xge",
     },
@@ -330,6 +345,7 @@ SPELLS = {
         "components": "V",
         "duration": "Instantaneous",
         "concentration": 0,
+        "save": "Intelligence",
         "dice": [("1d6", "Psychic")],
         "cantrip_scaling": 1,
         "rules_url": "https://5e.tools/spells.html#mind%20sliver_xphb",
@@ -415,6 +431,7 @@ SPELLS = {
         "components": "V, S, M (a drop of molasses)",
         "duration": "1 minute",
         "concentration": 1,
+        "save": "Wisdom",
         "rules_text": (
             "**Casting Time:** Action\n"
             "\n"
@@ -439,6 +456,7 @@ SPELLS = {
         "components": "V, S",
         "duration": "Instantaneous",
         "concentration": 0,
+        "attack": "Ranged",
         "dice": [("1d8", "damage of a type you choose")],
         "cantrip_scaling": 1,
         "rules_text": (
@@ -463,6 +481,7 @@ SPELLS = {
         "components": "V, S, M (a withered vine twisted into a loop)",
         "duration": "Instantaneous",
         "concentration": 0,
+        "save": "Constitution",
         "dice": [("2d6", "Necrotic")],
         "rules_url": "https://5e.tools/spells.html#wither%20and%20bloom_scc",
     },

@@ -39,7 +39,7 @@ Rules (see GLOSSARY.md for Sheet / Play state / Level-up / Seed step):
   (character, `name`).
 - An ability with `"spell": "<name>"` is that spell from spells.py: its Rules
   text (or link to it), source, range, components, duration, concentration,
-  dice and level come from there (the Sheet may override `spell_level` only). Its
+  save or attack, dice and level come from there (the Sheet may override `spell_level` only). Its
   `description` is the Sheet's Summary.
 - Level-up moves a Character to the next level: Sheet refresh at the new level,
   retired rows deleted, max HP raised by the HP roll made at the table, and each
@@ -105,6 +105,8 @@ _SHEET_DEFAULTS = {
         "rules_url": "",
         "dice": "",  # JSON [[dice, label], ...] from spells.py
         "cantrip_scaling": 0,
+        "save": "",  # ability a spell's saving throw uses, from spells.py
+        "attack": "",  # "Ranged"/"Melee" for a spell attack, from spells.py
     },
     "inventory": {
         "weight": 0.0,

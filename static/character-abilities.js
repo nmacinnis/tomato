@@ -335,9 +335,11 @@ function renderAbilityCard(a) {
         <button class="del-ability-btn" data-id="${a.id}">✕</button>
       </div>
     </div>
-    ${(a.spell_range || a.duration || a.concentration || a.components) ? `
+    ${(a.spell_range || a.duration || a.concentration || a.components || a.save || a.attack) ? `
     <div class="ability-meta">
       ${a.spell_range ? `<span><span class="meta-label">Range:</span> ${escHtml(a.spell_range)}</span>` : ""}
+      ${a.save ? `<span><span class="meta-label">Save:</span> ${escHtml(a.save)}</span>` : ""}
+      ${a.attack ? `<span><span class="meta-label">Attack:</span> ${escHtml(a.attack)}</span>` : ""}
       ${a.duration ? `<span><span class="meta-label">Duration:</span> ${escHtml(a.duration)}</span>` : ""}
       ${a.concentration ? `<span class="conc-badge">Concentration</span>` : ""}
       ${a.components ? `<span><span class="meta-label">Components:</span> ${escHtml(a.components)}</span>` : ""}
