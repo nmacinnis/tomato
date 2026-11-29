@@ -107,6 +107,53 @@ def test_retiring_an_unknown_row_is_rejected():
         Sheet(character={"name": "X", "level": 1, "max_hp": 1}, levels={2: {"retire_abilities": ["Nope"]}})
 
 
+def test_an_unknown_level_block_key_is_rejected():
+    with pytest.raises(ValueError, match="'retire_spells'"):
+        Sheet(character={"name": "X", "level": 1, "max_hp": 1}, levels={2: {"retire_spells": ["Nope"]}})
+
+
+def test_a_level_block_cant_set_level():
+    with pytest.raises(ValueError, match="'level'"):
+        Sheet(character={"name": "X", "level": 1, "max_hp": 1}, levels={2: {"character": {"level": 2}}})
+
+
+def test_duplicate_seed_step_ids_are_rejected():
+    step = ("rename-thing", lambda conn, cid: None)
+    with pytest.raises(ValueError, match="duplicate Seed step"):
+        Sheet(character={"name": "X", "level": 1, "max_hp": 1}, steps=(step, step))
+
+
+_DUPLICATES_MERGE = pytest.mark.xfail(
+    strict=True,
+    reason="Sheet.at collects entries by name, so a duplicate silently replaces the first before it's checked",
+)
+
+
+@_DUPLICATES_MERGE
+@pytest.mark.parametrize("table", ["abilities", "items"])
+def test_duplicate_entries_are_rejected(table):
+    entries = ({"name": "Staff"}, {"name": "Staff"})
+    with pytest.raises(ValueError, match="duplicate entry 'Staff'"):
+        Sheet(character={"name": "X", "level": 1, "max_hp": 1}, **{table: entries})
+
+
+@_DUPLICATES_MERGE
+def test_a_duplicate_a_level_creates_is_rejected():
+    with pytest.raises(ValueError, match="duplicate entry 'Staff'"):
+        Sheet(
+            character={"name": "X", "level": 1, "max_hp": 1},
+            items=({"name": "Staff"},),
+            levels={2: {"items": [{"name": "Staff"}, {"name": "Staff"}]}},
+        )
+
+
+def test_the_sheet_only_describes_its_levels():
+    with pytest.raises(SheetError, match="levels 3–5, not level 6"):
+        SHEET.at(6)
+    with pytest.raises(SheetError, match="not level 2"):
+        SHEET.at(2)
+
+
 def test_seeding_keeps_the_level_the_table_reached(conn):
     cid = seeded(conn)
     level_up(conn, cid, SHEET, hp_roll=3)
@@ -344,6 +391,16 @@ def test_a_con_modifier_increase_adds_hp_for_earlier_levels(conn):
     level_up(conn, cid, sheet, hp_roll=3)
 
     assert char(conn, cid)["max_hp"] == 18 + (3 + 3) + 3  # roll + new mod, +1 for each of 3 earlier levels
+
+
+@pytest.mark.parametrize("hit_die", ["", "d", "six"])
+def test_level_up_needs_a_hit_die_on_the_sheet(conn, hit_die):
+    sheet = Sheet(character={**SHEET.character, "hit_die": hit_die}, levels={4: {}})
+    cid = seeded(conn, sheet)
+
+    with pytest.raises(SheetError, match="hit_die like 'd6'"):
+        level_up(conn, cid, sheet, hp_roll=3)
+    assert char(conn, cid)["level"] == 3
 
 
 def test_a_level_block_cant_set_max_hp():
