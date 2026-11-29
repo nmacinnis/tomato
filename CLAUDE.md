@@ -22,6 +22,7 @@ characters/
 spells.py       — Shared spell list: Rules text (SRD 5.2 only) or a 5e.tools link + card details
 snapshots.py    — Snapshots: take / restore a Character's Play state and rows
 tests/          — pytest, run with `python -m pytest`
+  js/           — node:test for static/rules.js and markup.js, run with `node --test tests/js/`
 GLOSSARY.md     — Domain terms: Sheet, Rules text, Summary, Level, Play state, Level-up, HP roll, Snapshot, Player-added, Seeding, Seed step
 docs/adr/       — Architecture decisions (0001: level is Play state; 0002: max HP rolled at Level-up)
 templates/
@@ -29,7 +30,9 @@ templates/
   character.html — Character sheet page
 static/
   style.css     — All styles (dark DnD theme)
-  app.js        — Shared utilities (loadCharacters, escHtml, modifier)
+  rules.js      — D&D rules math as pure functions (AC, attacks, saves, DCs, death-save odds, cantrip dice)
+  markup.js     — escHtml, renderRulesText
+  app.js        — Roster page (loadCharacters)
   character.js  — Character sheet interactions
   character-snapshots.js — Snapshots panel + Level-up preview dialog
   sheet-nav.js  — Mobile bottom bars to jump between sheet sections and ability groups
@@ -90,6 +93,7 @@ python app.py          # http://localhost:5000
 
 # Run tests
 python -m pytest
+node --test tests/js/    # or npm test
 
 # Run with gunicorn (production-like)
 gunicorn "app:app"
@@ -99,6 +103,10 @@ gunicorn "app:app"
 
 - **No ORM.** Use plain `sqlite3` with parameterized queries. Do not add SQLAlchemy.
 - **No JS framework.** Vanilla JS only. Do not add React/Vue/Alpine.
+- **Rules math lives in `static/rules.js`.** Any D&D calculation the page shows (AC, to-hit, saves,
+  DCs, odds) is a pure function there with a test in `tests/js/`, never inline in a render function.
+  `rules.js` and `markup.js` stay pure classic scripts: no DOM, no page globals, no export code
+  (`tests/js/load.js` loads them, and throws if they touch the DOM).
 - **REST only.** All data is returned as JSON from `/api/*` routes. Templates contain no business logic.
 - **Single SQLite file** (`dnd.db`). Do not introduce Postgres/MySQL unless the user explicitly asks.
 - **Characters are seeded, not hand-migrated.** Edit a character by editing its Sheet in

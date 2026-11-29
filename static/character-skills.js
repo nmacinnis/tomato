@@ -36,8 +36,7 @@ function renderSkills() {
 
   SKILLS.forEach((skill) => {
     const proficient = skillProfs.has(skill.key);
-    const mod = Math.floor((char[skill.stat] - 10) / 2);
-    const total = mod + (proficient ? prof : 0);
+    const total = skillCheck(char[skill.stat], proficient, prof);
     const sign = total >= 0 ? "+" : "";
 
     const row = document.createElement("div");

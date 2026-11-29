@@ -1,62 +1,16 @@
-// Inventory panel — AC calculation, item rendering, and modal.
-
-function calcAC(items) {
-  const equipped = items.filter((i) => i.equipped);
-  const armorItem = equipped.find((i) => i.sets_base_ac);
-  const base = armorItem
-    ? armorItem.ac_bonus
-    : abilityBaseAcAbility
-    ? abilityBaseAcAbility.ac_bonus
-    : 10 + Math.floor((char.dex - 10) / 2);
-  const bonuses = equipped.reduce(
-    (s, i) => s + (i.sets_base_ac ? 0 : i.ac_bonus || 0),
-    0
-  );
-  return base + bonuses + (char.flat_ac_bonus || 0) + abilityAcBonus;
-}
-
-function acBreakdownParts(items) {
-  const equipped = items.filter((i) => i.equipped && i.ac_bonus);
-  const armorItem = equipped.find((i) => i.sets_base_ac);
-  const parts = [];
-  if (armorItem)
-    parts.push({
-      value: armorItem.ac_bonus,
-      label: armorItem.name,
-      type: "item",
-      id: armorItem.id,
-    });
-  else if (abilityBaseAcAbility)
-    parts.push({
-      value: abilityBaseAcAbility.ac_bonus,
-      label: abilityBaseAcAbility.name,
-      type: "ability",
-      id: abilityBaseAcAbility.id,
-    });
-  else
-    parts.push({
-      value: 10 + Math.floor((char.dex - 10) / 2),
-      label: "unarmored",
-      type: null,
-    });
-  equipped
-    .filter((i) => !i.sets_base_ac)
-    .forEach((i) =>
-      parts.push({ value: i.ac_bonus, label: i.name, type: "item", id: i.id })
-    );
-  abilityAcBreakdown.forEach((p) =>
-    parts.push({ value: p.ac_bonus, label: p.name, type: "ability", id: p.id })
-  );
-  if (char.flat_ac_bonus)
-    parts.push({ value: char.flat_ac_bonus, label: "misc", type: null });
-  return parts;
-}
+// Inventory panel — AC display, item rendering, and modal.
 
 function updateAcDisplay() {
-  const ac = calcAC(currentItems);
+  const parts = armorClassParts({
+    items: currentItems,
+    baseAcAbility: abilityBaseAcAbility,
+    acAbilities: abilityAcBreakdown,
+    dex: char.dex,
+    flatBonus: char.flat_ac_bonus,
+  });
+  const ac = armorClass(parts);
   document.getElementById("ac-val").textContent = ac;
 
-  const parts = acBreakdownParts(currentItems);
   const equation =
     parts.map((p, i) => (i === 0 ? p.value : `+ ${p.value}`)).join(" ") + ` = ${ac}`;
   const detail = parts
@@ -127,7 +81,7 @@ async function loadInventory() {
     .filter((i) => i.equipped && i.save_bonus)
     .map((i) => ({ type: "item", id: i.id, name: i.name, save_bonus: i.save_bonus }));
   renderSkills();
-  await loadAbilities(); // computes abilityAcBonus/abilitySaveParts, then calls updateAcDisplay + renderSaves
+  await loadAbilities(); // computes abilityAcBreakdown/abilitySaveParts, then calls updateAcDisplay + renderSaves
 }
 
 // ── Item card ────────────────────────────────────────────────────────────────

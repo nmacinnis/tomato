@@ -56,19 +56,17 @@ function renderCharacter() {
   document.getElementById("level-val").textContent = char.level;
   document.getElementById("notes-area").value = char.notes || "";
 
-  const dexMod = Math.floor((char.dex - 10) / 2);
-  const wisMod = Math.floor((char.wis - 10) / 2);
   document.getElementById("prof-val").textContent = `+${prof}`;
-  document.getElementById("init-val").textContent =
-    dexMod >= 0 ? `+${dexMod}` : `${dexMod}`;
+  document.getElementById("init-val").textContent = modifier(char.dex);
   const skillProfs = new Set(
     (char.skill_proficiencies || "").split(",").map((s) => s.trim()).filter(Boolean)
   );
-  document.getElementById("perc-val").textContent =
-    10 + wisMod + (skillProfs.has("perception") ? prof : 0);
-  const strMod = Math.floor((char.str - 10) / 2);
-  document.getElementById("maneuver-dc-val").textContent =
-    8 + prof + Math.max(strMod, dexMod);
+  document.getElementById("perc-val").textContent = passivePerception(
+    char.wis,
+    skillProfs.has("perception"),
+    prof
+  );
+  document.getElementById("maneuver-dc-val").textContent = maneuverSaveDc(char.str, char.dex, prof);
   document.getElementById("alignment-val").textContent = abbreviateAlignment(
     char.alignment || ""
   );
@@ -83,33 +81,6 @@ function renderCharacter() {
 }
 
 // ── Death save odds ──────────────────────────────────────────────────────────
-
-function computeDeathSurvival(s, f, saveBonus, hasAdvantage) {
-  const threshold = Math.min(20, Math.max(2, 10 - saveBonus));
-  const failBase = (threshold - 1) / 20;
-  let p20, pS, pF, pF2;
-  if (hasAdvantage) {
-    p20 = 1 - Math.pow(19 / 20, 2);
-    pS = Math.pow(19 / 20, 2) - Math.pow(failBase, 2);
-    pF2 = Math.pow(1 / 20, 2);
-    pF = Math.pow(failBase, 2) - pF2;
-  } else {
-    p20 = 1 / 20;
-    pS = (19 - threshold + 1) / 20;
-    pF2 = 1 / 20;
-    pF = (threshold - 2) / 20;
-  }
-  const memo = {};
-  function P(sv, fl) {
-    if (sv >= 3) return 1;
-    if (fl >= 3) return 0;
-    const key = sv * 4 + fl;
-    if (key in memo) return memo[key];
-    return (memo[key] =
-      p20 + pS * P(sv + 1, fl) + pF * P(sv, fl + 1) + pF2 * P(sv, fl + 2));
-  }
-  return P(s, f);
-}
 
 function updateDeathSaveOdds() {
   const el = document.getElementById("ds-odds");
@@ -126,7 +97,7 @@ function updateDeathSaveOdds() {
   );
   const advBadge = document.getElementById("ds-adv-badge");
   const hasAdv = !!advBadge && !advBadge.hidden;
-  const pLive = computeDeathSurvival(s, f, totalSaveBonus, hasAdv);
+  const pLive = deathSurvival(s, f, totalSaveBonus, hasAdv);
   el.textContent = `${(pLive * 100).toFixed(1)}% chance of survival`;
 }
 
@@ -145,9 +116,8 @@ function renderSaves() {
     abilitySaveParts.reduce((s, p) => s + p.save_bonus, 0);
   ["str", "dex", "con", "int", "wis", "cha"].forEach((stat) => {
     const box = document.querySelector(`.stat-box[data-stat="${stat}"]`);
-    const mod = Math.floor((char[stat] - 10) / 2);
     const proficient = saveProfs.has(stat);
-    const saveVal = mod + (proficient ? prof : 0) + totalSaveBonus;
+    const saveVal = savingThrow(char[stat], proficient, prof, totalSaveBonus);
     const saveEl = box.querySelector(".stat-save");
     saveEl.textContent = `save ${saveVal >= 0 ? "+" : ""}${saveVal}`;
     saveEl.className = "stat-save" + (proficient ? " save-proficient" : "");

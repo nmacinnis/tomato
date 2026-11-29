@@ -10,7 +10,6 @@ let spellSlotsL2 = null;
 // Map of spell slot level (1-9) → ability object, populated by loadAbilities
 const spellSlots = {};
 let currentAbilities = [];
-let abilityAcBonus = 0;
 let abilityAcBreakdown = [];
 let abilityBaseAcAbility = null; // active ability that sets base AC (e.g. Mage Armor)
 let itemSaveParts = [];
@@ -101,12 +100,6 @@ function abbreviateAlignment(a) {
   return ALIGNMENT_ABBR[a.toLowerCase().trim()] ?? a;
 }
 
-// ── Shared utilities ────────────────────────────────────────────────────────
-
-function profBonus(level) {
-  return Math.floor((level - 1) / 4) + 2;
-}
-
 // ── Dice SVG icons ──────────────────────────────────────────────────────────
 // d4  — triangle
 // d6  — rounded square
@@ -156,24 +149,8 @@ function dieSvg(type) {
 // ── Spell dice badge ────────────────────────────────────────────────────────
 // A spell's `dice` (spells.py, JSON [[dice, label], ...]) as one die icon per
 // die, sets separated by a gap. A cantrip with `cantrip_scaling` multiplies its
-// dice at character levels 5, 11 and 17. Each badge carries a full row and a
+// dice at character levels 5, 11 and 17 (spellDiceSets, rules.js). Each badge carries a full row and a
 // compact one (one icon + count per set); fitDiceBadges picks between them.
-
-function spellDiceSets(diceJson, cantripScaling, level) {
-  let sets;
-  try {
-    sets = JSON.parse(diceJson || "[]");
-  } catch {
-    return [];
-  }
-  const tier = cantripScaling ? 1 + [5, 11, 17].filter((l) => (level || 1) >= l).length : 1;
-  return sets
-    .map(([dice, label]) => {
-      const m = /^(\d+)(d\d+)$/.exec(dice);
-      return m ? { count: Number(m[1]) * tier, die: m[2], label } : null;
-    })
-    .filter(Boolean);
-}
 
 function diceBadgeHtml(diceJson, cantripScaling, level) {
   const sets = spellDiceSets(diceJson, cantripScaling, level);
@@ -214,23 +191,4 @@ function fitDiceBadges(root) {
     fitDiceBadge(badge);
     diceBadgeObserver?.observe(badge.parentElement);
   });
-}
-
-// ── Rules text ──────────────────────────────────────────────────────────────
-// A spell's Rules text (spells.py) → HTML. Escapes first, then renders the
-// small markdown subset spells.py uses: blank-line paragraphs, "- " list
-// items, **bold**.
-
-function renderRulesText(md) {
-  const inline = (s) => escHtml(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  return String(md)
-    .split(/\n\s*\n/)
-    .map((block) => {
-      const lines = block.split("\n");
-      if (lines.every((l) => l.startsWith("- "))) {
-        return `<ul>${lines.map((l) => `<li>${inline(l.slice(2))}</li>`).join("")}</ul>`;
-      }
-      return `<p>${inline(block)}</p>`;
-    })
-    .join("");
 }

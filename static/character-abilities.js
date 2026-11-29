@@ -46,8 +46,6 @@ function normalizeType(type) {
 function renderStandardActions(list, items) {
   const weapons = items.filter((i) => i.is_weapon && i.equipped && i.damage_dice);
   const prof = profBonus(char.level);
-  const strMod = Math.floor((char.str - 10) / 2);
-  const dexMod = Math.floor((char.dex - 10) / 2);
 
   const attackCard = document.createElement("div");
   attackCard.className = "ability-card standard-action-card";
@@ -57,11 +55,7 @@ function renderStandardActions(list, items) {
     weaponRows = `<div class="attack-weapon-row muted">No weapons equipped.</div>`;
   } else {
     weapons.forEach((w) => {
-      const abilMod = w.finesse
-        ? Math.max(strMod, dexMod)
-        : w.is_melee ? strMod : dexMod;
-      const toHit = abilMod + prof + w.magic_bonus;
-      const dmgBonus = abilMod + w.magic_bonus;
+      const { toHit, damageBonus: dmgBonus } = weaponAttack(w, { str: char.str, dex: char.dex, prof });
       const sign = dmgBonus >= 0 ? "+" : "";
       weaponRows += `
         <div class="attack-weapon-row">
@@ -643,14 +637,12 @@ async function loadAbilities() {
   document.getElementById("spell-atk-box").hidden = !hasSorcerer;
   if (hasSorcerer) {
     const prof = profBonus(char.level);
-    const chaMod = Math.floor((char.cha - 10) / 2);
     const innateActive = !!(innateSorcery && innateSorcery.active);
-    const dc = 8 + prof + chaMod + (innateActive ? 1 : 0);
+    const dc = spellSaveDc(char.cha, prof, innateActive ? 1 : 0);
     document.getElementById("spell-dc-val").innerHTML = innateActive
       ? `${dc} <span class="active-spell-badge">+1</span>`
       : `${dc}`;
-    const atk = prof + chaMod;
-    const atkStr = atk >= 0 ? `+${atk}` : `${atk}`;
+    const atkStr = signed(spellAttackBonus(char.cha, prof));
     document.getElementById("spell-atk-val").innerHTML = innateActive
       ? `${atkStr} <span class="active-spell-badge">ADV</span>`
       : atkStr;
@@ -681,7 +673,6 @@ async function loadAbilities() {
   // Compute AC contribution from abilities and refresh the AC display
   abilityBaseAcAbility = abilities.find((a) => a.sets_base_ac && a.active) || null;
   const acAbilities = abilities.filter((a) => a.ac_bonus && !a.sets_base_ac);
-  abilityAcBonus = acAbilities.reduce((s, a) => s + a.ac_bonus, 0);
   abilityAcBreakdown = acAbilities.map((a) => ({
     id: a.id,
     name: a.name,
