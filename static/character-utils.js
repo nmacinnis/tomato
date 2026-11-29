@@ -82,28 +82,112 @@ function profBonus(level) {
 }
 
 // ── Dice SVG icons ──────────────────────────────────────────────────────────
+// d4  — triangle
+// d6  — rounded square
 // d8  — symmetric diamond (octahedron front view)
 // d10 — asymmetric kite   (equator sits at ~70% height)
+// d12 — pentagon with an inner face
+// d20 — hexagon with its front triangle
 
 function dieSvg(type) {
   const base = `fill="none" xmlns="http://www.w3.org/2000/svg" width="18" height="20" aria-hidden="true"`;
+  const thin = `stroke="currentColor" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"`;
+  const thick = `stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"`;
   if (type === "dot")
     return `<svg viewBox="0 0 16 16" ${base}><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.5"/></svg>`;
+  if (type === "d4")
+    return `<svg viewBox="0 0 16 16" ${base}>
+    <polygon points="8,1.5 15,14.5 1,14.5" ${thick}/>
+    <line x1="8" y1="1.5" x2="8" y2="14.5" ${thin}/>
+  </svg>`;
   if (type === "d6")
     return `<svg viewBox="0 0 16 16" ${base}>
     <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" stroke="currentColor" stroke-width="1.5"/>
   </svg>`;
   if (type === "d8")
     return `<svg viewBox="0 0 16 18" ${base}>
-    <polygon points="8,1 15,9 8,17 1,9" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-    <line x1="1" y1="9" x2="15" y2="9" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
-    <line x1="8" y1="1" x2="8"  y2="17" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+    <polygon points="8,1 15,9 8,17 1,9" ${thick}/>
+    <line x1="1" y1="9" x2="15" y2="9" ${thin}/>
+    <line x1="8" y1="1" x2="8"  y2="17" ${thin}/>
+  </svg>`;
+  if (type === "d12")
+    return `<svg viewBox="0 0 16 16" ${base}>
+    <polygon points="8,1 14.7,5.9 12.1,13.8 3.9,13.8 1.3,5.9" ${thick}/>
+    <polygon points="8,4.6 11.3,7 10,10.9 6,10.9 4.7,7" ${thin}/>
+  </svg>`;
+  if (type === "d20")
+    return `<svg viewBox="0 0 16 18" ${base}>
+    <polygon points="8,1 14.5,4.75 14.5,12.25 8,16 1.5,12.25 1.5,4.75" ${thick}/>
+    <polygon points="8,4.5 12,11.5 4,11.5" ${thin}/>
   </svg>`;
   return `<svg viewBox="0 0 16 18" ${base}>
-    <polygon points="8,1 15,13 8,17 1,13" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-    <line x1="1" y1="13" x2="15" y2="13" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
-    <line x1="8" y1="1"  x2="8"  y2="17" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+    <polygon points="8,1 15,13 8,17 1,13" ${thick}/>
+    <line x1="1" y1="13" x2="15" y2="13" ${thin}/>
+    <line x1="8" y1="1"  x2="8"  y2="17" ${thin}/>
   </svg>`;
+}
+
+// ── Spell dice badge ────────────────────────────────────────────────────────
+// A spell's `dice` (spells.py, JSON [[dice, label], ...]) as one die icon per
+// die, sets separated by a gap. A cantrip with `cantrip_scaling` multiplies its
+// dice at character levels 5, 11 and 17. Each badge carries a full row and a
+// compact one (one icon + count per set); fitDiceBadges picks between them.
+
+function spellDiceSets(diceJson, cantripScaling, level) {
+  let sets;
+  try {
+    sets = JSON.parse(diceJson || "[]");
+  } catch {
+    return [];
+  }
+  const tier = cantripScaling ? 1 + [5, 11, 17].filter((l) => (level || 1) >= l).length : 1;
+  return sets
+    .map(([dice, label]) => {
+      const m = /^(\d+)(d\d+)$/.exec(dice);
+      return m ? { count: Number(m[1]) * tier, die: m[2], label } : null;
+    })
+    .filter(Boolean);
+}
+
+function diceBadgeHtml(diceJson, cantripScaling, level) {
+  const sets = spellDiceSets(diceJson, cantripScaling, level);
+  if (!sets.length) return "";
+  const title = escHtml(sets.map((s) => `${s.count}${s.die} ${s.label}`).join(" · "));
+  const full = sets
+    .map((s) => `<span class="dice-set">${dieSvg(s.die).repeat(s.count)}</span>`)
+    .join("");
+  const compact = sets
+    .map((s) => `<span class="dice-set">${dieSvg(s.die)}<span class="dice-count">${s.count}</span></span>`)
+    .join("");
+  return `<span class="dice-badge" role="img" title="${title}" aria-label="${title}">` +
+    `<span class="dice-full">${full}</span><span class="dice-compact">${compact}</span></span>`;
+}
+
+// Show each badge's full row unless it makes its line wrap (the line it sits on
+// grows taller than with the compact row); then show the compact row.
+function fitDiceBadge(badge) {
+  const line = badge.parentElement;
+  badge.classList.remove("compact");
+  const fullHeight = line.offsetHeight;
+  if (!fullHeight) return; // not laid out (hidden); the observer refits when shown
+  badge.classList.add("compact");
+  if (line.offsetHeight >= fullHeight) badge.classList.remove("compact");
+}
+
+const diceBadgeObserver =
+  typeof ResizeObserver === "function"
+    ? new ResizeObserver((entries) =>
+        entries.forEach((e) => e.target.querySelectorAll(".dice-badge").forEach(fitDiceBadge))
+      )
+    : null;
+
+// Fit every dice badge under `root`, and refit when its line changes size.
+function fitDiceBadges(root) {
+  diceBadgeObserver?.disconnect();
+  root.querySelectorAll(".dice-badge").forEach((badge) => {
+    fitDiceBadge(badge);
+    diceBadgeObserver?.observe(badge.parentElement);
+  });
 }
 
 // ── Rules text ──────────────────────────────────────────────────────────────

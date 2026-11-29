@@ -880,6 +880,41 @@ main {
   margin-left: 4px;
 }
 
+/* A spell's dice: one icon per die, a gap between sets; compact when the full
+   row would make its line wrap (fitDiceBadges in character-utils.js). */
+.dice-badge {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  color: var(--accent2);
+  opacity: 0.8;
+  margin-left: 4px;
+}
+.dice-full,
+.dice-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.dice-badge.compact .dice-full,
+.dice-badge:not(.compact) .dice-compact {
+  display: none;
+}
+.dice-set {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.dice-set svg {
+  width: 15px;
+  height: 17px;
+}
+.dice-count {
+  font-size: 0.75rem;
+  font-weight: bold;
+  margin-left: 1px;
+}
+
 /* ── Active / Concentrating Spells ──────────────────────────────────────────── */
 .active-spell-row {
   display: flex;

@@ -38,8 +38,8 @@ Rules (see GLOSSARY.md for Sheet / Play state / Level-up / Seed step):
 - Rows are matched by name: Characters by `name`, abilities/items by
   (character, `name`).
 - An ability with `"spell": "<name>"` is that spell from spells.py: its Rules
-  text (or link to it), source, range, components, duration, concentration and
-  level come from there (the Sheet may override `spell_level` only). Its
+  text (or link to it), source, range, components, duration, concentration,
+  dice and level come from there (the Sheet may override `spell_level` only). Its
   `description` is the Sheet's Summary.
 - Level-up moves a Character to the next level: Sheet refresh at the new level,
   retired rows deleted, max HP raised by the HP roll made at the table, and each
@@ -48,6 +48,7 @@ Rules (see GLOSSARY.md for Sheet / Play state / Level-up / Seed step):
 """
 
 import importlib
+import json
 import pkgutil
 import sqlite3
 from contextlib import contextmanager
@@ -102,6 +103,8 @@ _SHEET_DEFAULTS = {
         "rules_text": "",
         "rules_source": "",
         "rules_url": "",
+        "dice": "",  # JSON [[dice, label], ...] from spells.py
+        "cantrip_scaling": 0,
     },
     "inventory": {
         "weight": 0.0,
@@ -439,7 +442,10 @@ def _with_spell(entry):
     clash = (entry.keys() & SPELLS[name].keys()) - {"spell_level"}
     if clash:
         raise ValueError(f"ability {entry['name']!r}: {sorted(clash)} come from spells.py, don't set them")
-    return {**SPELLS[name], **entry}
+    spell = dict(SPELLS[name])
+    if "dice" in spell:
+        spell["dice"] = json.dumps([list(d) for d in spell["dice"]])
+    return {**spell, **entry}
 
 
 def _check_entries(table, entries):

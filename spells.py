@@ -11,6 +11,12 @@ wording is copyrighted, so it has a `rules_url` to its 5e.tools page instead of 
 a Rules text: those go in the Sheet's Summary (`description`). See GLOSSARY.md.
 
 Rules text uses a small markdown subset: blank-line paragraphs, `- ` list items, **bold**.
+
+`dice` lists the dice the caster rolls for the spell's main effect at its base level, as
+(dice, label) sets: every damage roll, a heal, or a bonus like Guidance's 1d4. Leave out
+dice the target rolls or loses (Mind Sliver's 1d4 off a save), Hit Dice spent, and
+upcast dice. Leave `dice` out for a spell that rolls none. `cantrip_scaling` marks a
+cantrip whose dice multiply at character levels 5, 11 and 17 (2d6, 3d6, 4d6).
 """
 
 SPELLS = {
@@ -21,6 +27,7 @@ SPELLS = {
         "components": "V, S",
         "duration": "Instantaneous",
         "concentration": 0,
+        "dice": [("2d6", "Necrotic")],
         "rules_url": "https://5e.tools/spells.html#arms%20of%20hadar_xphb",
     },
     "Calm Emotions": {
@@ -52,6 +59,7 @@ SPELLS = {
         "components": "S",
         "duration": "Instantaneous",
         "concentration": 0,
+        "dice": [("3d8", "Bludgeoning")],
         "rules_url": "https://5e.tools/spells.html#catapult_xge",
     },
     "Charm Person": {
@@ -132,6 +140,7 @@ SPELLS = {
         "components": "V",
         "duration": "Instantaneous",
         "concentration": 0,
+        "dice": [("3d6", "Psychic")],
         "rules_text": (
             "**Casting Time:** Action\n"
             "\n"
@@ -205,6 +214,7 @@ SPELLS = {
         "components": "V, S",
         "duration": "1 minute",
         "concentration": 1,
+        "dice": [("1d4", "to the ability check")],
         "rules_text": (
             "**Casting Time:** Action\n"
             "\n"
@@ -219,6 +229,7 @@ SPELLS = {
         "components": "V, S, M (a pickled tentacle)",
         "duration": "1 minute",
         "concentration": 1,
+        "dice": [("2d6", "Cold"), ("4d6", "Acid")],
         "rules_url": "https://5e.tools/spells.html#hunger%20of%20hadar_xphb",
     },
     "Levitate": {
@@ -291,6 +302,7 @@ SPELLS = {
         "components": "V, S, M (a miniature hand sculpted from clay)",
         "duration": "1 minute",
         "concentration": 1,
+        "dice": [("2d6", "Bludgeoning")],
         "rules_url": "https://5e.tools/spells.html#maximilian's%20earthen%20grasp_xge",
     },
     "Message": {
@@ -318,6 +330,8 @@ SPELLS = {
         "components": "V",
         "duration": "Instantaneous",
         "concentration": 0,
+        "dice": [("1d6", "Psychic")],
+        "cantrip_scaling": 1,
         "rules_url": "https://5e.tools/spells.html#mind%20sliver_xphb",
     },
     "Prestidigitation": {
@@ -425,6 +439,8 @@ SPELLS = {
         "components": "V, S",
         "duration": "Instantaneous",
         "concentration": 0,
+        "dice": [("1d8", "damage of a type you choose")],
+        "cantrip_scaling": 1,
         "rules_text": (
             "**Casting Time:** Action\n"
             "\n"
@@ -447,6 +463,7 @@ SPELLS = {
         "components": "V, S, M (a withered vine twisted into a loop)",
         "duration": "Instantaneous",
         "concentration": 0,
+        "dice": [("2d6", "Necrotic")],
         "rules_url": "https://5e.tools/spells.html#wither%20and%20bloom_scc",
     },
 }

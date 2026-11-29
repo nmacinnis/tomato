@@ -1,5 +1,6 @@
 """Spells: a Sheet names a spell; its Rules text and card details come from spells.py."""
 
+import json
 import re
 import sqlite3
 
@@ -118,6 +119,71 @@ def test_rules_text_uses_only_the_supported_markdown(name):
             assert all(line.startswith("- ") for line in lines), f"multi-line block that isn't a list: {block!r}"
         assert block.count("**") % 2 == 0, f"unbalanced bold: {block!r}"
         assert not re.search(r"(?<!\*)\*(?!\*)|_\w", block), f"unsupported emphasis: {block!r}"
+
+
+# ── Dice ──────────────────────────────────────────────────────────────────────
+
+# Checked by hand against each spell's 5e.tools page (2024 PHB where it's in it):
+# the caster's dice for the main effect at base level. Spells not listed roll none.
+EXPECTED_DICE = {
+    "Arms of Hadar": [("2d6", "Necrotic")],
+    "Catapult": [("3d8", "Bludgeoning")],
+    "Dissonant Whispers": [("3d6", "Psychic")],
+    "Guidance": [("1d4", "to the ability check")],
+    "Hunger of Hadar": [("2d6", "Cold"), ("4d6", "Acid")],
+    "Maximilian's Earthen Grasp": [("2d6", "Bludgeoning")],
+    "Mind Sliver": [("1d6", "Psychic")],  # not the 1d4 the target loses off its save
+    "Sorcerous Burst": [("1d8", "damage of a type you choose")],
+    "Wither and Bloom": [("2d6", "Necrotic")],  # not the Hit Die an ally spends
+}
+SCALING_CANTRIPS = {"Mind Sliver", "Sorcerous Burst"}
+
+
+def test_every_spell_has_its_hand_checked_dice():
+    assert {n: s["dice"] for n, s in SPELLS.items() if "dice" in s} == EXPECTED_DICE
+    assert {n for n, s in SPELLS.items() if s.get("cantrip_scaling")} == SCALING_CANTRIPS
+    for name in SCALING_CANTRIPS:
+        assert SPELLS[name]["spell_level"] == 0
+
+
+@pytest.mark.parametrize("name", sorted(n for n, s in SPELLS.items() if "rules_text" in s))
+def test_srd_spell_dice_match_its_rules_text(name):
+    # Base-level paragraphs only: upcast and cantrip-upgrade dice don't count.
+    text = SPELLS[name]["rules_text"]
+    base = "\n\n".join(
+        b for b in text.split("\n\n") if not b.startswith(("**Using a Higher-Level", "**Cantrip Upgrade"))
+    )
+    damage = re.findall(r"\b(\d+d\d+) (\w+) damage", base)
+    dice = SPELLS[name].get("dice", [])
+    for roll, kind in damage:
+        assert (roll, kind) in dice or (roll, "damage of a type you choose") in dice, f"{roll} {kind} missing"
+    for roll, _label in dice:
+        assert re.search(rf"\b{roll}\b", base), f"{roll} isn't in the Rules text"
+
+
+def test_seeding_stores_a_spells_dice(conn):
+    seed(
+        conn,
+        character=CHARACTER,
+        abilities=[
+            {"name": "Psionic: Hunger of Hadar (3rd)", "spell": "Hunger of Hadar", "type": "action"},
+            {"name": "Cantrip: Mind Sliver", "spell": "Mind Sliver", "type": "action"},
+            {"name": "Spell: Shield (1st)", "spell": "Shield", "type": "reaction"},
+        ],
+    )
+
+    hunger, sliver, shield = (
+        ability(conn, n) for n in ("Psionic: Hunger of Hadar (3rd)", "Cantrip: Mind Sliver", "Spell: Shield (1st)")
+    )
+    assert json.loads(hunger["dice"]) == [["2d6", "Cold"], ["4d6", "Acid"]]
+    assert (hunger["cantrip_scaling"], sliver["cantrip_scaling"]) == (0, 1)
+    assert json.loads(sliver["dice"]) == [["1d6", "Psychic"]]
+    assert (shield["dice"], shield["cantrip_scaling"]) == ("", 0)
+
+
+def test_sheet_cant_set_a_spells_dice():
+    with pytest.raises(ValueError, match="come from spells.py"):
+        sheets_with({"name": "Cantrip: Mind Sliver", "spell": "Mind Sliver", "dice": "[]"})
 
 
 def sheets_with(*abilities):

@@ -191,7 +191,6 @@ ABILITIES = [
         "name": "Cantrip: Sorcerous Burst",
         "spell": "Sorcerous Burst",
         "type": "action",
-        "die_type": "d8",
         "description": (
             "Ranged spell attack: 1d8 damage, your choice of Acid, Cold, Fire, Lightning, Poison, Psychic, "
             "or Thunder. Each 8 rolled lets you add another d8, up to your Charisma modifier in extra dice. "

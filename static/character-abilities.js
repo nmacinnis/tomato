@@ -262,6 +262,8 @@ function renderAbilityCard(a) {
     hasDie && !hasUses && !sharedPool
       ? `<span class="die-type-badge">${dieSvg(a.die_type)}</span>`
       : "";
+  // A spell's dice (spells.py) → one icon per die
+  const diceBadge = a.dice ? diceBadgeHtml(a.dice, a.cantrip_scaling, char.level) : "";
   // Spell slot buttons
   const spellLevel = a.spell_level ? Number(a.spell_level) : null;
   const isSpell = spellLevel != null && spellLevel >= 1;
@@ -322,6 +324,7 @@ function renderAbilityCard(a) {
       <div>
         <span class="ability-name">${escHtml(a.name)}</span>
         ${dieBadge}
+        ${diceBadge}
         ${rechargeBadge}
         ${activeBadge}
       </div>
@@ -731,6 +734,7 @@ async function loadAbilities() {
         list.appendChild(card);
       });
   });
+  fitDiceBadges(list);
 
   renderActiveSpells(currentAbilities);
 }

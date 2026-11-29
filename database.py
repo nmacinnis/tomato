@@ -82,6 +82,8 @@ def init_db():
             rules_text      TEXT    NOT NULL DEFAULT '',  -- a spell's published wording (spells.py)
             rules_source    TEXT    NOT NULL DEFAULT '',
             rules_url       TEXT    NOT NULL DEFAULT '',  -- link to wording we can't store
+            dice            TEXT    NOT NULL DEFAULT '',  -- a spell's dice, JSON [[dice, label], ...]
+            cantrip_scaling INTEGER NOT NULL DEFAULT 0,   -- dice multiply at levels 5, 11, 17
             player_added    INTEGER NOT NULL DEFAULT 1  -- 0 once the Sheet describes it
         );
 
@@ -272,6 +274,8 @@ def init_db():
         "sets_base_ac  INTEGER NOT NULL DEFAULT 0",
         "active        INTEGER NOT NULL DEFAULT 0",
         "activatable   INTEGER NOT NULL DEFAULT 0",
+        "dice            TEXT    NOT NULL DEFAULT ''",
+        "cantrip_scaling INTEGER NOT NULL DEFAULT 0",
     ):
         try:
             conn.execute(f"ALTER TABLE abilities ADD COLUMN {col_def}")
