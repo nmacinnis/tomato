@@ -29,6 +29,12 @@ _Avoid_: runtime data, current stats
 **Level-up**:
 Moving a Character to the next level its Sheet describes, chosen at the table. Maximum HP rises by an HP roll made then; each Play state counter rises by however much its maximum rose; it is not a rest.
 
+**Short rest**:
+A brief rest at the table. Restores uses of abilities that recharge on a short rest and clears death saves. Nothing else changes.
+
+**Long rest**:
+A full night's rest at the table. Restores all limited uses, HP to maximum, every hit die and every spell slot; clears death saves; ends active effects; and the day's goodberries spoil.
+
 **HP roll**:
 The hit die roll a player makes at Level-up. Maximum HP rises by the roll plus the Constitution modifier (at least 1). The player can also take the die's fixed value.
 _Avoid_: HP gain (that's the total added, CON included)
