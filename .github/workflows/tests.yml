@@ -23,3 +23,18 @@ jobs:
 
       - name: Run tests
         run: python -m pytest --cov --cov-report=term
+
+  node-test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      # Node's built-in runner: no npm install needed
+      - name: Run tests
+        run: node --test tests/js/

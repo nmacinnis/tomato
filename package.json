@@ -9,7 +9,7 @@
     "lint:fix": "eslint static/ --fix",
     "format": "prettier --write static/",
     "format:check": "prettier --check static/",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test tests/js/"
   },
   "keywords": [],
   "author": "",
