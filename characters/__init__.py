@@ -11,7 +11,7 @@ Every module in this package declares one Character:
 A LEVELS block lists what changes on reaching that level, every key optional:
 
     5: {
-        "character": {"max_hp": 29, "spell_slots_3_max": 2},  # new Sheet values
+        "character": {"spell_slots_3_max": 2},                # new Sheet values
         "abilities": [                                        # gained, or changed by name
             {"name": "Sorcery Points", "uses_max": 5},
             {"name": "Spell: Fireball (3rd)", "type": "spell", ...},
@@ -42,8 +42,9 @@ Rules (see GLOSSARY.md for Sheet / Play state / Level-up / Seed step):
   level come from there (the Sheet may override `spell_level` only). Its
   `description` is the Sheet's Summary.
 - Level-up moves a Character to the next level: Sheet refresh at the new level,
-  retired rows deleted, and each Play state counter raised by however much its
-  maximum rose.
+  retired rows deleted, max HP raised by the HP roll made at the table, and each
+  Play state counter raised by however much its maximum rose. Max HP is Play
+  state, so a LEVELS block never sets it (ADR 0002).
 """
 
 import importlib
@@ -61,6 +62,7 @@ PLAY_FIELDS = {
     "characters": {
         "level",
         "hp",
+        "max_hp",  # rolled at Level-up (ADR 0002)
         "temp_hp",
         "hit_dice_remaining",
         "death_save_successes",
@@ -154,8 +156,9 @@ class Sheet:
             unknown = block.keys() - _BLOCK_KEYS
             if unknown:
                 raise ValueError(f"{name} level {lvl}: unknown keys {sorted(unknown)}")
-            if "level" in block.get("character", {}):
-                raise ValueError(f"{name} level {lvl}: don't set 'level' in a level block")
+            for play in ("level", "max_hp"):
+                if play in block.get("character", {}):
+                    raise ValueError(f"{name} level {lvl}: don't set {play!r} in a level block")
             # Going back a level (restoring a Snapshot) needs a value for every field
             # a level changes, so each one must have a value at the base level too.
             unset = block.get("character", {}).keys() - self.character.keys() - _SLOT_MAXES
@@ -296,14 +299,18 @@ def apply_sheet(conn, sheet, cid):
 # ── Level-up ──────────────────────────────────────────────────────────────────
 
 
-def level_up(conn, cid, sheet, *, dry_run=False):
+def level_up(conn, cid, sheet, *, hp_roll=None, dry_run=False):
     """Move a Character to the next level its Sheet describes, first taking a
-    Snapshot. Returns what changed. With dry_run, nothing is kept: the result
-    is the preview."""
+    Snapshot. `hp_roll` is the hit die roll made at the table; max HP rises by
+    it plus the CON modifier. Returns what changed, plus `hit_die`, `con_mod`
+    and `hp_gain` for showing the roll. With dry_run, nothing is kept: the
+    result is the preview, and `hp_roll` may be left out to preview the rest."""
     import snapshots  # deferred: snapshots builds on this module
 
     if sheet is None:
         raise SheetError("This Character has no Sheet to level up from")
+    if hp_roll is None and not dry_run:
+        raise SheetError("Roll for hit points to level up")
     with transaction(conn, commit=not dry_run):
         before = snapshots.capture(conn, cid)
         to = before["character"]["level"] + 1
@@ -318,8 +325,13 @@ def level_up(conn, cid, sheet, *, dry_run=False):
                 conn.execute(f"DELETE FROM {table} WHERE character_id=? AND name=?", (cid, name))
         apply_sheet(conn, sheet, cid)
 
+        old, refreshed = before["character"], snapshots.capture(conn, cid)["character"]
+        die = _hit_die(refreshed)
+        gain = None if hp_roll is None else _hp_gain(old, refreshed, die, hp_roll)
+        if gain is not None:
+            conn.execute("UPDATE characters SET max_hp=max_hp+? WHERE id=?", (gain, cid))
+
         new = snapshots.capture(conn, cid)["character"]
-        old = before["character"]
         raised = {cur: _raise(old[cur], old[mx], new[mx]) for cur, mx in _CHARACTER_COUNTERS}
         _update(conn, "characters", raised, "id=?", (cid,))
         old_uses = {a["name"]: a for a in before["abilities"]}
@@ -332,17 +344,42 @@ def level_up(conn, cid, sheet, *, dry_run=False):
                     "UPDATE abilities SET uses_remaining=? WHERE id=?",
                     (_raise(o["uses_remaining"], o["uses_max"], uses_max), aid),
                 )
-        return snapshots.diff(before, snapshots.capture(conn, cid))
+        return {
+            **snapshots.diff(before, snapshots.capture(conn, cid)),
+            "hit_die": die,
+            "con_mod": _mod(new["con"]),
+            "hp_gain": gain,
+        }
 
 
-def next_level_preview(conn, cid, sheet):
+def next_level_preview(conn, cid, sheet, hp_roll=None):
     """The Level-up the Character would get now, or None if its Sheet has no next level."""
     if sheet is None:
         return None
     level = conn.execute("SELECT level FROM characters WHERE id=?", (cid,)).fetchone()[0]
     if level + 1 > sheet.max_level:
         return None
-    return level_up(conn, cid, sheet, dry_run=True)
+    return level_up(conn, cid, sheet, hp_roll=hp_roll, dry_run=True)
+
+
+def _mod(score):
+    return ((score or 10) - 10) // 2
+
+
+def _hit_die(character):
+    """Faces on the Character's hit die, from its Sheet's `hit_die` ("d6")."""
+    try:
+        return int(str(character.get("hit_die") or "").removeprefix("d"))
+    except ValueError:
+        raise SheetError(f"{character['name']}'s Sheet needs a hit_die like 'd6' to level up") from None
+
+
+def _hp_gain(old, new, die, roll):
+    """Max HP gained: the roll plus the new CON modifier (at least 1), plus 1 per
+    earlier level for each point the CON modifier rose (or minus, if it fell)."""
+    if not isinstance(roll, int) or isinstance(roll, bool) or not 1 <= roll <= die:
+        raise SheetError(f"An HP roll on a d{die} is a whole number from 1 to {die}")
+    return max(1, roll + _mod(new["con"])) + (_mod(new["con"]) - _mod(old["con"])) * old["level"]
 
 
 def _raise(current, old_max, new_max):

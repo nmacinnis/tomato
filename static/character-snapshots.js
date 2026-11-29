@@ -151,7 +151,7 @@ function renderRowChanges(noun, rows) {
 }
 
 function renderLevelUpPreview(p) {
-  const play = new Set(["hp", "hit_dice_remaining", ...ORDINAL.slice(1).map((_, i) => `spell_slots_${i + 1}_remaining`)]);
+  const play = new Set(["hp", "max_hp", "hit_dice_remaining",...ORDINAL.slice(1).map((_, i) => `spell_slots_${i + 1}_remaining`)]);
   const sheet = p.character.filter((c) => !play.has(c.field) && c.field !== "level");
   const current = p.character.filter((c) => play.has(c.field));
   return (
@@ -162,20 +162,77 @@ function renderLevelUpPreview(p) {
   );
 }
 
+// ── HP roll (ADR 0002): max HP rises by a hit die roll made at the table ─────
+
+const hpRollInput = document.getElementById("hp-roll-input");
+
+function hpRoll() {
+  const die = levelUpPreview?.hit_die;
+  const n = Number(hpRollInput.value);
+  return hpRollInput.value !== "" && Number.isInteger(n) && n >= 1 && n <= die ? n : null;
+}
+
+async function refreshHpRoll() {
+  const roll = hpRoll();
+  const result = document.getElementById("hp-roll-result");
+  document.getElementById("confirm-level-up").disabled = roll == null;
+  if (roll == null) {
+    result.textContent =
+      hpRollInput.value === ""
+        ? "Roll your hit die, then enter the number."
+        : `Enter a whole number from 1 to ${levelUpPreview.hit_die}.`;
+    document.getElementById("level-up-preview").innerHTML = renderLevelUpPreview(levelUpPreview);
+    return;
+  }
+  // The server works out the gain (CON, minimum 1); the preview shows the result.
+  const res = await fetch(`/api/characters/${CHARACTER_ID}/level-up?hp_roll=${roll}`);
+  if (!res.ok || roll !== hpRoll()) return; // a newer roll was entered meanwhile
+  const p = (await res.json()).preview;
+  const maxHp = p.character.find((c) => c.field === "max_hp");
+  const con = p.con_mod >= 0 ? `+ ${p.con_mod}` : `− ${-p.con_mod}`;
+  const extra = p.hp_gain - Math.max(1, roll + p.con_mod);
+  result.innerHTML =
+    `${roll} ${con} CON${extra ? ` ${extra > 0 ? "+" : "−"} ${Math.abs(extra)} for CON on earlier levels` : ""}` +
+    ` = <strong>+${p.hp_gain}</strong>` +
+    (maxHp ? ` → ${maxHp.after} max HP` : "");
+  document.getElementById("level-up-preview").innerHTML = renderLevelUpPreview(p);
+}
+
+hpRollInput.oninput = refreshHpRoll;
+document.getElementById("hp-roll-random").onclick = () => {
+  hpRollInput.value = 1 + Math.floor(Math.random() * levelUpPreview.hit_die);
+  refreshHpRoll();
+};
+document.getElementById("hp-roll-fixed").onclick = () => {
+  hpRollInput.value = levelUpPreview.hit_die / 2 + 1;
+  refreshHpRoll();
+};
+
 document.getElementById("level-up-btn").onclick = async () => {
   await loadLevelUp(); // fresh preview: current values may have changed since page load
   if (!levelUpPreview) return;
+  const die = levelUpPreview.hit_die;
   document.getElementById("level-up-title").textContent =
     `Level ${levelUpPreview.from_level} → ${levelUpPreview.to_level}`;
   document.getElementById("confirm-level-up").textContent = `Level up to ${levelUpPreview.to_level}`;
-  document.getElementById("level-up-preview").innerHTML = renderLevelUpPreview(levelUpPreview);
+  document.getElementById("hp-roll-die").textContent = `(d${die})`;
+  document.getElementById("hp-roll-fixed").textContent = `Take fixed (${die / 2 + 1})`;
+  hpRollInput.max = die;
+  hpRollInput.value = "";
+  refreshHpRoll();
   document.getElementById("level-up-modal").showModal();
 };
 
 document.getElementById("cancel-level-up").onclick = () => document.getElementById("level-up-modal").close();
 
 document.getElementById("confirm-level-up").onclick = async () => {
-  const res = await fetch(`/api/characters/${CHARACTER_ID}/level-up`, { method: "POST" });
+  const roll = hpRoll();
+  if (roll == null) return;
+  const res = await fetch(`/api/characters/${CHARACTER_ID}/level-up`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ hp_roll: roll }),
+  });
   document.getElementById("level-up-modal").close();
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

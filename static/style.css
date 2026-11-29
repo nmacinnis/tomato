@@ -1238,6 +1238,38 @@ dialog textarea {
   color: var(--muted);
   margin-top: 0.8rem;
 }
+.hp-roll {
+  margin: 0.4rem 0 0.6rem;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.hp-roll label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.hp-roll-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+.hp-roll-controls input {
+  width: 4.5rem;
+}
+.hp-roll-result {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 0.4rem;
+}
+.hp-roll-result strong {
+  color: var(--accent2);
+}
+#confirm-level-up:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 /* Rules text: a spell's published wording, collapsed under its Summary */
 .rules-toggle-row {

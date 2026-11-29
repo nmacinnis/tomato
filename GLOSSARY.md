@@ -23,11 +23,15 @@ _Avoid_: short description, blurb
 How far a Character has advanced. Part of Play state; it selects which level of the Sheet applies.
 
 **Play state**:
-Everything about a Character that changes during a session: level, current HP, hit dice, coins, uses remaining, spell slots remaining, active spells, equipped items, quantities, session notes. Set once when the Character is created, then owned by the table.
+Everything about a Character that changes during a session: level, current and maximum HP, hit dice, coins, uses remaining, spell slots remaining, active spells, equipped items, quantities, session notes. Set once when the Character is created, then owned by the table.
 _Avoid_: runtime data, current stats
 
 **Level-up**:
-Moving a Character to the next level its Sheet describes, chosen at the table. Each Play state counter rises by however much its maximum rose; it is not a rest.
+Moving a Character to the next level its Sheet describes, chosen at the table. Maximum HP rises by an HP roll made then; each Play state counter rises by however much its maximum rose; it is not a rest.
+
+**HP roll**:
+The hit die roll a player makes at Level-up. Maximum HP rises by the roll plus the Constitution modifier (at least 1). The player can also take the die's fixed value.
+_Avoid_: HP gain (that's the total added, CON included)
 
 **Snapshot**:
 A dated copy of a Character's Play state (except session notes) and of which abilities and items it has, which can later be restored. Taken by hand, or automatically before a restore or a Level-up.

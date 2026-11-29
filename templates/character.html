@@ -369,6 +369,15 @@
   <!-- Level-up Modal -->
   <dialog id="level-up-modal">
     <h2 id="level-up-title">Level up</h2>
+    <div class="hp-roll">
+      <label for="hp-roll-input">HP roll <span id="hp-roll-die">(d6)</span></label>
+      <div class="hp-roll-controls">
+        <input type="number" id="hp-roll-input" min="1" step="1" inputmode="numeric" placeholder="—">
+        <button type="button" class="btn btn-sm" id="hp-roll-random">Roll for me</button>
+        <button type="button" class="btn btn-sm" id="hp-roll-fixed">Take fixed</button>
+      </div>
+      <p id="hp-roll-result" class="hp-roll-result">Roll your hit die, then enter the number.</p>
+    </div>
     <div id="level-up-preview" class="level-up-preview"></div>
     <p class="level-up-note">A snapshot is taken first, so you can undo this by restoring it.</p>
     <div class="modal-actions">

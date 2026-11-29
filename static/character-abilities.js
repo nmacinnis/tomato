@@ -239,6 +239,7 @@ function renderAbilityCard(a) {
   div.className = "ability-card";
   const isManeuver = a.name.startsWith("Maneuver:");
   const isMetamagic = a.name.startsWith("Metamagic:");
+  const isSorcerousRestoration = a.name === "Sorcerous Restoration";
   const isFontSlotToSP = a.name === "Font of Magic: Slot → Sorcery Points";
   const isFontSPToSlot = a.name === "Font of Magic: Sorcery Points → Slot";
   const hasUses = a.uses_max != null;
@@ -384,6 +385,12 @@ function renderAbilityCard(a) {
 
   div.querySelector(".use-btn")?.addEventListener("click", async (e) => {
     const btn = e.currentTarget;
+    // Sorcerous Restoration: regain up to half your Sorcerer level in spent Sorcery Points
+    const spSpent = sorceryPoints ? sorceryPoints.uses_max - sorceryPoints.uses_remaining : 0;
+    if (isSorcerousRestoration && spSpent <= 0) {
+      showToast("No spent Sorcery Points to regain.");
+      return;
+    }
     if (hasUses) {
       const cur = Number(btn.dataset.rem);
       if (cur <= 0) return;
@@ -406,6 +413,22 @@ function renderAbilityCard(a) {
     }
     if (isManeuver && superiorityDie && superiorityDie.uses_remaining > 0) {
       await patchSuperiorityDie(superiorityDie.uses_remaining - 1);
+    }
+    if (isSorcerousRestoration) {
+      const gain = Math.min(Math.floor(char.level / 2), spSpent);
+      const next = sorceryPoints.uses_remaining + gain;
+      const res = await apiFetch(
+        `/api/abilities/${sorceryPoints.id}`,
+        { method: "PUT", body: { uses_remaining: next } },
+        "Failed to restore sorcery points."
+      );
+      if (!res) return;
+      sorceryPoints.uses_remaining = next;
+      renderSpPips();
+      document
+        .querySelectorAll(`.ability-pips[data-id="${sorceryPoints.id}"]`)
+        .forEach((c) => renderAbilityPips(c, sorceryPoints));
+      showToast(`Regained ${gain} Sorcery Point${gain === 1 ? "" : "s"}.`, "success");
     }
     if (isMetamagic) {
       if (!sorceryPoints || sorceryPoints.uses_remaining <= 0) {

@@ -121,9 +121,9 @@ ABILITIES = [
         "description": (
             "Choose a visible creature within 30 ft. You and it communicate telepathically while within "
             "CHA modifier miles of each other (min 1 mile). Both must share a known language. "
-            "Lasts 3 minutes (Sorcerer level). Ends early if used on a different creature."
+            "Lasts 4 minutes (Sorcerer level). Ends early if used on a different creature."
         ),
-        "duration": "3 minutes",
+        "duration": "4 minutes",
     },
     {
         "name": "Psionic Spells (Always Prepared)",
@@ -435,8 +435,137 @@ ITEMS = [
 ]
 
 
+# ── Levels ────────────────────────────────────────────────────────────────────
+# Applied at the table by Level up (see characters/__init__.py). Max HP is rolled
+# in the Level-up dialog, so blocks never set it (ADR 0002).
+
+LEVELS = {
+    5: {
+        "character": {"spell_slots_3_max": 2},
+        "abilities": [
+            # ── Sorcerer 5 ───────────────────────────────────────────────────
+            {
+                "name": "Innate Sorcery",
+                "description": (
+                    "Bonus Action: unleash innate magic for 1 minute. While active: "
+                    "Sorcerer spell save DC +1 (to 16), and Advantage on Sorcerer spell attack rolls. "
+                    "2 uses per Long Rest."
+                ),
+            },
+            {
+                "name": "Sorcery Points",
+                "uses_max": 5,
+                "description": (
+                    "Pool of 5 sorcery points. Regain all on Long Rest. Uses:\n"
+                    "• Metamagic (Extended Spell: 1 SP, Subtle Spell: 1 SP)\n"
+                    "• Convert slot → SP: spend a slot, gain SP equal to its level (no action).\n"
+                    "• Create slot (Bonus Action): 1st=2 SP, 2nd=3 SP, 3rd=5 SP."
+                ),
+            },
+            {
+                "name": "Font of Magic: Sorcery Points → Slot",
+                "description": (
+                    "Spend Sorcery Points to create a spell slot (no action required). "
+                    "1st-level slot: 2 SP (min level 2), 2nd-level slot: 3 SP (min level 3), "
+                    "3rd-level slot: 5 SP (min level 5). Created slots vanish on Long Rest."
+                ),
+            },
+            {
+                "name": "Sorcerous Restoration",
+                "type": "free_action",
+                "uses_max": 1,
+                "recharge": "long",
+                "description": (
+                    "When you finish a Short Rest, regain up to 2 spent Sorcery Points (half your Sorcerer "
+                    "level). Once per Long Rest. Use adds them back to the pool."
+                ),
+            },
+            {
+                "name": "Cantrip: Sorcerous Burst",
+                "description": (
+                    "Ranged spell attack: 2d8 damage, your choice of Acid, Cold, Fire, Lightning, Poison, "
+                    "Psychic, or Thunder. Each 8 rolled lets you add another d8, up to your Charisma modifier "
+                    "in extra dice. 3d8 at level 11."
+                ),
+            },
+            {
+                "name": "Psionic Cantrip: Mind Sliver",
+                "description": (
+                    "One creature you can see: Intelligence save or 2d6 Psychic damage and it subtracts 1d4 "
+                    "from its next saving throw before the end of your next turn. 3d6 at level 11. "
+                    "Always prepared (Aberrant Sorcery)."
+                ),
+            },
+            # ── Prepared spells: 9 at level 5 (7 + these 2) ─────────────────
+            {
+                "name": "Spell: Counterspell (3rd)",
+                "spell": "Counterspell",
+                "type": "reaction",
+                "description": (
+                    "Reaction when you see a creature within 60 ft casting a spell with Verbal, Somatic, or "
+                    "Material components: it makes a Constitution save. On a failure the spell fails, the "
+                    "action used to cast it is wasted, and any slot it used isn't expended."
+                ),
+            },
+            {
+                "name": "Spell: Slow (3rd)",
+                "spell": "Slow",
+                "type": "action",
+                "description": (
+                    "Up to six creatures you choose in a 40-ft cube within 120 ft: Wisdom save or, until the "
+                    "spell ends, half Speed, −2 to AC and Dexterity saves, no Reactions, an action or a Bonus "
+                    "Action (not both), one attack per Attack action, and a 25% chance that a spell with a "
+                    "Somatic component fails. Each repeats the save at the end of each of its turns."
+                ),
+            },
+            # ── Aberrant Sorcery: Psionic Spells for level 5 ─────────────────
+            {
+                "name": "Psionic Spells (Always Prepared)",
+                "description": (
+                    "These spells are always prepared and don't count against the prepared spell limit: "
+                    "Arms of Hadar, Calm Emotions, Detect Thoughts, Dissonant Whispers, Mind Sliver, "
+                    "Hunger of Hadar, Sending."
+                ),
+            },
+            {
+                "name": "Psionic: Hunger of Hadar (3rd)",
+                "spell": "Hunger of Hadar",
+                "type": "action",
+                "description": (
+                    "20-ft-radius sphere of magical Darkness within 150 ft: Difficult Terrain, and creatures "
+                    "fully inside are Blinded. A creature starting its turn inside takes 2d6 Cold; one ending "
+                    "its turn inside makes a Dexterity save or takes 2d6 Acid. Always prepared (Aberrant "
+                    "Sorcery). Upcast: +1d6 Cold or Acid per slot level above 3rd."
+                ),
+                "upcastable": 1,
+            },
+            {
+                "name": "Psionic: Sending (3rd)",
+                "spell": "Sending",
+                "type": "action",
+                "description": (
+                    "Send 25 words or fewer to a creature you've met or had described to you, at any distance "
+                    "(5% chance it's lost if the target is on another plane). It can reply at once, and can "
+                    "block you for 8 hours. Always prepared (Aberrant Sorcery)."
+                ),
+            },
+            # ── Aberrant Sorcery: Telepathic Speech scales with level ────────
+            {
+                "name": "Telepathic Speech",
+                "duration": "5 minutes",
+                "description": (
+                    "Choose a visible creature within 30 ft. You and it communicate telepathically while within "
+                    "CHA modifier miles of each other (min 1 mile). Both must share a known language. "
+                    "Lasts 5 minutes (Sorcerer level). Ends early if used on a different creature."
+                ),
+            },
+        ],
+    },
+}
+
+
 # ── Seed steps ────────────────────────────────────────────────────────────────
-# One-time changes to an existing Inkwell. Sheet fields (max_hp, con, uses_max,
+# One-time changes to an existing Inkwell. Sheet fields (con, uses_max,
 # spell_slots_N_max, …) are refreshed from the Sheet right after the steps run,
 # so steps only adjust Play state and rename/remove rows. `level-4` predates
 # LEVELS; future level-ups go in LEVELS, not here.

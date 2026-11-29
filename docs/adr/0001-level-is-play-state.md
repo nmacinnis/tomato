@@ -13,3 +13,5 @@ Level-ups happen at the table, mid-session, and must be undoable by restoring a 
 - Restoring a Snapshot restores its level, then reseeds at that level: abilities the later level retired come back, and abilities it added go away.
 - Seeding only ensures the rows the Sheet describes at the current level; retired rows are deleted at Level-up rather than hidden.
 - Existing Characters take their current Sheet as the base level. Levels below the base aren't described, which is fine because no Snapshot can predate this decision.
+
+> Partly superseded by [ADR 0002](0002-max-hp-is-rolled-at-level-up.md): max HP is rolled at the table, not authored in `LEVELS`.

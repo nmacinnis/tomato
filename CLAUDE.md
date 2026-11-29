@@ -22,8 +22,8 @@ characters/
 spells.py       — Shared spell list: Rules text (SRD 5.2 only) or a 5e.tools link + card details
 snapshots.py    — Snapshots: take / restore a Character's Play state and rows
 tests/          — pytest, run with `python -m pytest`
-GLOSSARY.md     — Domain terms: Sheet, Level, Play state, Level-up, Snapshot, Player-added, Seeding, Seed step
-docs/adr/       — Architecture decisions (0001: level is Play state)
+GLOSSARY.md     — Domain terms: Sheet, Rules text, Summary, Level, Play state, Level-up, HP roll, Snapshot, Player-added, Seeding, Seed step
+docs/adr/       — Architecture decisions (0001: level is Play state; 0002: max HP rolled at Level-up)
 templates/
   index.html    — Character roster page
   character.html — Character sheet page
@@ -93,12 +93,13 @@ gunicorn "app:app"
 - **Characters are seeded, not hand-migrated.** Edit a character by editing its Sheet in
   `characters/<name>.py`; seeding overwrites Sheet fields (from the Sheet at the Character's
   current level) on every boot and never touches Play state (`PLAY_FIELDS` in
-  `characters/__init__.py`, which includes `level`) after creation.
+  `characters/__init__.py`, which includes `level` and `max_hp`) after creation.
 - **Level-ups are authored ahead, applied at the table.** To prepare the next level, add a
   block to the module's `LEVELS` (format in `characters/__init__.py`): new Sheet values,
   abilities/items gained or changed, and `retire_abilities`/`retire_items`. Every choice
-  (HP gain, feats, spells) is decided there. The player presses Level up in the UI; don't
-  bump `level` in `CHARACTER` and don't write a Seed step for it. See ADR 0001.
+  (feats, spells) is decided there, except HP: the player rolls it in the Level-up dialog,
+  so `max_hp` is Play state and a block never sets it (ADR 0002). The player presses Level
+  up in the UI; don't bump `level` in `CHARACTER` and don't write a Seed step for it. See ADR 0001.
 - **Spells name an entry in `spells.py`.** A spell ability in a Sheet sets `"spell": "<name>"`;
   Seeding fills its Rules text, source, range, components, duration, concentration and level
   from `spells.py` (the Sheet may override `spell_level` only). Its `description` is the

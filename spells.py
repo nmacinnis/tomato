@@ -74,6 +74,23 @@ SPELLS = {
             "spell slot level above 1."
         ),
     },
+    "Counterspell": {
+        "rules_source": "PHB 2024, p. 258 · SRD 5.2",
+        "spell_level": 3,
+        "spell_range": "60 feet",
+        "components": "S",
+        "duration": "Instantaneous",
+        "concentration": 0,
+        "rules_text": (
+            "**Casting Time:** Reaction, which you take when you see a creature within 60 feet of "
+            "yourself casting a spell with Verbal, Somatic, or Material components\n"
+            "\n"
+            "You attempt to interrupt a creature in the process of casting a spell. The creature "
+            "makes a Constitution saving throw. On a failed save, the spell dissipates with no "
+            "effect, and the action, Bonus Action, or Reaction used to cast it is wasted. If that "
+            "spell was cast with a spell slot, the slot isn't expended."
+        ),
+    },
     "Detect Thoughts": {
         "rules_source": "PHB 2024, p. 262 · SRD 5.2",
         "spell_level": 2,
@@ -194,6 +211,15 @@ SPELLS = {
             "You touch a willing creature and choose a skill. Until the spell ends, the creature adds"
             " 1d4 to any ability check using the chosen skill."
         ),
+    },
+    "Hunger of Hadar": {
+        "rules_source": "PHB 2024, p. 286",
+        "spell_level": 3,
+        "spell_range": "150 feet",
+        "components": "V, S, M (a pickled tentacle)",
+        "duration": "1 minute",
+        "concentration": 1,
+        "rules_url": "https://5e.tools/spells.html#hunger%20of%20hadar_xphb",
     },
     "Levitate": {
         "rules_source": "PHB 2024, p. 291 · SRD 5.2",
@@ -328,6 +354,30 @@ SPELLS = {
             "has no monetary worth."
         ),
     },
+    "Sending": {
+        "rules_source": "PHB 2024, p. 314 · SRD 5.2",
+        "spell_level": 3,
+        "spell_range": "Unlimited",
+        "components": "V, S, M (a copper wire)",
+        "duration": "Instantaneous",
+        "concentration": 0,
+        "rules_text": (
+            "**Casting Time:** Action\n"
+            "\n"
+            "You send a short message of 25 words or fewer to a creature you have met or a creature "
+            "described to you by someone who has met it. The target hears the message in its mind, "
+            "recognizes you as the sender if it knows you, and can answer in a like manner "
+            "immediately. The spell enables targets to understand the meaning of your message.\n"
+            "\n"
+            "You can send the message across any distance and even to other planes of existence, but "
+            "if the target is on a different plane than you, there is a 5 percent chance that the "
+            "message doesn't arrive. You know if the delivery fails.\n"
+            "\n"
+            "Upon receiving your message, a creature can block your ability to reach it again with "
+            "this spell for 8 hours. If you try to send another message during that time, you learn "
+            "that you are blocked, and the spell fails."
+        ),
+    },
     "Shield": {
         "rules_source": "PHB 2024, p. 316 · SRD 5.2",
         "spell_level": 1,
@@ -342,6 +392,30 @@ SPELLS = {
             "An imperceptible barrier of magical force protects you. Until the start of your next "
             "turn, you have a +5 bonus to AC, including against the triggering attack, and you take "
             "no damage from Magic Missile."
+        ),
+    },
+    "Slow": {
+        "rules_source": "PHB 2024, p. 318 · SRD 5.2",
+        "spell_level": 3,
+        "spell_range": "120 feet",
+        "components": "V, S, M (a drop of molasses)",
+        "duration": "1 minute",
+        "concentration": 1,
+        "rules_text": (
+            "**Casting Time:** Action\n"
+            "\n"
+            "You alter time around up to six creatures of your choice in a 40-foot Cube within range."
+            " Each target must succeed on a Wisdom saving throw or be affected by this spell for the "
+            "duration.\n"
+            "\n"
+            "An affected target's Speed is halved, it takes a -2 penalty to AC and Dexterity saving "
+            "throws, and it can't take Reactions. On its turns, it can take either an action or a "
+            "Bonus Action, not both, and it can make only one attack if it takes the Attack action. "
+            "If it casts a spell with a Somatic component, there is a 25 percent chance the spell "
+            "fails as a result of the target making the spell's gestures too slowly.\n"
+            "\n"
+            "An affected target repeats the save at the end of each of its turns, ending the spell on"
+            " itself on a success."
         ),
     },
     "Sorcerous Burst": {

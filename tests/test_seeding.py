@@ -97,7 +97,8 @@ def test_sheet_changes_in_code_win_on_reseed(conn):
     seed(conn, **s)
 
     c = char(conn)
-    assert (c["max_hp"], c["int"]) == (25, 17)
+    assert c["int"] == 17
+    assert c["max_hp"] == 18  # Play state: rolled at Level-up, not overwritten (ADR 0002)
     assert ability(conn)["uses_max"] == 2
     assert ability(conn)["description"] == ""  # Sheet default wins over the UI edit
 
@@ -128,7 +129,7 @@ def test_step_runs_once_before_sheet_refresh(conn):
 
     def level_3(c, cid):
         # Level is Play state, so an old-style Seed step has to move it itself
-        c.execute("UPDATE characters SET level=3, hp=hp+6 WHERE id=? AND level<3", (cid,))
+        c.execute("UPDATE characters SET level=3, hp=hp+6, max_hp=max_hp+6 WHERE id=? AND level<3", (cid,))
 
     s = sheet(steps=[("level-3", level_3)])
     seed(conn, **s)

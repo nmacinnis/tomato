@@ -20,7 +20,15 @@ def conn(tmp_path, monkeypatch):
 
 
 SHEET = Sheet(
-    character={"name": "Testa", "class": "Wizard", "level": 3, "max_hp": 18, "spell_slots_2_max": 2},
+    character={
+        "name": "Testa",
+        "class": "Wizard",
+        "level": 3,
+        "max_hp": 18,
+        "con": 14,
+        "hit_die": "d6",
+        "spell_slots_2_max": 2,
+    },
     abilities=(
         {"name": "Arcane Recovery", "uses_max": 1, "recharge": "long"},
         {"name": "Sorcery Points", "uses_max": 3, "recharge": "long"},
@@ -29,7 +37,7 @@ SHEET = Sheet(
     items=({"name": "Staff", "weight": 4.0},),
     levels={
         4: {
-            "character": {"max_hp": 23, "spell_slots_2_max": 3},
+            "character": {"spell_slots_2_max": 3},
             "abilities": [
                 {"name": "Sorcery Points", "uses_max": 4},
                 {"name": "Spell: Earthen Grasp (2nd)", "type": "spell"},
@@ -37,7 +45,7 @@ SHEET = Sheet(
             ],
             "retire_abilities": ["Spell: Hold Person (2nd)"],
         },
-        5: {"character": {"max_hp": 28, "spell_slots_3_max": 2}},
+        5: {"character": {"spell_slots_3_max": 2}},
     },
 )
 
@@ -74,7 +82,7 @@ def mid_session(conn, cid):
 
 def test_sheet_at_a_level_applies_every_block_up_to_it():
     character, abilities, _items = SHEET.at(5)
-    assert (character["level"], character["max_hp"], character["spell_slots_2_max"]) == (5, 28, 3)
+    assert (character["level"], character["spell_slots_2_max"], character["spell_slots_3_max"]) == (5, 3, 2)
     by_name = {a["name"]: a for a in abilities}
     assert by_name["Sorcery Points"]["uses_max"] == 4
     assert by_name["Sorcery Points"]["recharge"] == "long"  # changed entries keep their other fields
@@ -101,7 +109,7 @@ def test_retiring_an_unknown_row_is_rejected():
 
 def test_seeding_keeps_the_level_the_table_reached(conn):
     cid = seeded(conn)
-    level_up(conn, cid, SHEET)
+    level_up(conn, cid, SHEET, hp_roll=3)
 
     seeded(conn)
 
@@ -117,7 +125,7 @@ def test_level_up_raises_each_counter_by_how_much_its_maximum_rose(conn):
     cid = seeded(conn)
     mid_session(conn, cid)
 
-    level_up(conn, cid, SHEET)
+    level_up(conn, cid, SHEET, hp_roll=3)
 
     c = char(conn, cid)
     assert (c["level"], c["hp"], c["max_hp"]) == (4, 14, 23)
@@ -133,7 +141,7 @@ def test_level_up_retires_rows_and_keeps_player_added_ones(conn):
     conn.execute("INSERT INTO abilities (character_id, name) VALUES (?, 'Lucky Coin')", (cid,))
     conn.commit()
 
-    level_up(conn, cid, SHEET)
+    level_up(conn, cid, SHEET, hp_roll=3)
 
     assert names(conn, cid) == {
         "Arcane Recovery",
@@ -146,7 +154,7 @@ def test_level_up_retires_rows_and_keeps_player_added_ones(conn):
 
 def test_level_up_takes_a_snapshot_first(conn):
     cid = seeded(conn)
-    level_up(conn, cid, SHEET)
+    level_up(conn, cid, SHEET, hp_roll=3)
 
     [snap] = snapshots.list_for(conn, cid)
     assert (snap["label"], snap["level"], snap["automatic"]) == ("Before level 4", 3, 1)
@@ -156,11 +164,11 @@ def test_preview_matches_the_level_up_and_changes_nothing(conn):
     cid = seeded(conn)
     mid_session(conn, cid)
 
-    preview = next_level_preview(conn, cid, SHEET)
+    preview = next_level_preview(conn, cid, SHEET, hp_roll=3)
 
     assert char(conn, cid)["level"] == 3
     assert snapshots.list_for(conn, cid) == []
-    assert preview == level_up(conn, cid, SHEET)
+    assert preview == level_up(conn, cid, SHEET, hp_roll=3)
     assert {"field": "hp", "before": 9, "after": 14} in preview["character"]
     assert preview["abilities"]["gained"] == ["Feat: Lucky", "Spell: Earthen Grasp (2nd)"]
     assert preview["abilities"]["retired"] == ["Spell: Hold Person (2nd)"]
@@ -168,12 +176,12 @@ def test_preview_matches_the_level_up_and_changes_nothing(conn):
 
 def test_no_level_up_past_the_last_level_the_sheet_describes(conn):
     cid = seeded(conn)
-    level_up(conn, cid, SHEET)
-    level_up(conn, cid, SHEET)
+    level_up(conn, cid, SHEET, hp_roll=3)
+    level_up(conn, cid, SHEET, hp_roll=3)
 
     assert next_level_preview(conn, cid, SHEET) is None
     with pytest.raises(SheetError, match="level 6"):
-        level_up(conn, cid, SHEET)
+        level_up(conn, cid, SHEET, hp_roll=3)
 
 
 # ── Snapshots ─────────────────────────────────────────────────────────────────
@@ -215,7 +223,7 @@ def test_restore_makes_rows_match_the_snapshot(conn):
 def test_restoring_from_before_a_level_up_goes_back_a_level(conn):
     cid = seeded(conn)
     mid_session(conn, cid)
-    level_up(conn, cid, SHEET)
+    level_up(conn, cid, SHEET, hp_roll=3)
     [before_level_4] = snapshots.list_for(conn, cid)
 
     snapshots.restore(conn, before_level_4["id"], SHEET)
@@ -225,12 +233,12 @@ def test_restoring_from_before_a_level_up_goes_back_a_level(conn):
     assert names(conn, cid) == {"Arcane Recovery", "Sorcery Points", "Spell: Hold Person (2nd)"}
     assert ability(conn, cid, "Sorcery Points")["uses_max"] == 3
 
-    level_up(conn, cid, SHEET)
-    level_up(conn, cid, SHEET)  # level 5 adds 3rd-level slots
+    level_up(conn, cid, SHEET, hp_roll=3)
+    level_up(conn, cid, SHEET, hp_roll=3)  # level 5 adds 3rd-level slots
     snapshots.restore(conn, before_level_4["id"], SHEET)
     assert char(conn, cid)["spell_slots_3_max"] == 0
 
-    level_up(conn, cid, SHEET)  # and can level up again
+    level_up(conn, cid, SHEET, hp_roll=3)  # and can level up again
     assert char(conn, cid)["level"] == 4
 
 
@@ -278,7 +286,7 @@ def test_restore_lets_the_sheet_win_on_what_code_owns(conn):
 
 def test_restore_refuses_a_level_the_sheet_no_longer_describes(conn):
     cid = seeded(conn)
-    level_up(conn, cid, SHEET)
+    level_up(conn, cid, SHEET, hp_roll=3)
     sid = snapshots.take(conn, cid)
     conn.commit()
     rebased = Sheet(character={**SHEET.character, "level": 5, "max_hp": 28}, abilities=(), items=())
@@ -286,3 +294,58 @@ def test_restore_refuses_a_level_the_sheet_no_longer_describes(conn):
     with pytest.raises(snapshots.SnapshotError, match="level 4"):
         snapshots.restore(conn, sid, rebased)
     assert char(conn, cid)["level"] == 4
+
+
+# ── HP roll (ADR 0002) ────────────────────────────────────────────────────────
+
+
+def test_level_up_adds_the_hp_roll_plus_con_modifier(conn):
+    cid = seeded(conn)
+
+    done = level_up(conn, cid, SHEET, hp_roll=6)
+
+    c = char(conn, cid)
+    assert (c["max_hp"], c["hp"]) == (26, 26)  # 18 + 6 + 2 CON
+    assert (done["hit_die"], done["con_mod"], done["hp_gain"]) == (6, 2, 8)
+
+
+def test_level_up_needs_a_valid_hp_roll(conn):
+    cid = seeded(conn)
+    for bad in (None, 0, 7, 2.5, "3", True):
+        with pytest.raises(SheetError):
+            level_up(conn, cid, SHEET, hp_roll=bad)
+    assert char(conn, cid)["level"] == 3
+    assert snapshots.list_for(conn, cid) == []
+
+
+def test_preview_without_a_roll_leaves_hp_alone(conn):
+    cid = seeded(conn)
+
+    preview = next_level_preview(conn, cid, SHEET)
+
+    assert preview["hp_gain"] is None
+    assert not [c for c in preview["character"] if c["field"] in ("hp", "max_hp")]
+    assert preview["hit_die"] == 6
+
+
+def test_hp_gain_is_at_least_1(conn):
+    sheet = Sheet(character={**SHEET.character, "con": 6}, levels={4: {}})  # CON mod −2
+    cid = seeded(conn, sheet)
+
+    level_up(conn, cid, sheet, hp_roll=1)
+
+    assert char(conn, cid)["max_hp"] == 19
+
+
+def test_a_con_modifier_increase_adds_hp_for_earlier_levels(conn):
+    sheet = Sheet(character={**SHEET.character, "con": 15}, levels={4: {"character": {"con": 16}}})
+    cid = seeded(conn, sheet)
+
+    level_up(conn, cid, sheet, hp_roll=3)
+
+    assert char(conn, cid)["max_hp"] == 18 + (3 + 3) + 3  # roll + new mod, +1 for each of 3 earlier levels
+
+
+def test_a_level_block_cant_set_max_hp():
+    with pytest.raises(ValueError, match="max_hp"):
+        Sheet(character={"name": "X", "level": 1, "max_hp": 6}, levels={2: {"character": {"max_hp": 12}}})

@@ -387,7 +387,10 @@ def preview_level_up(cid):
     db = get_db()
     if not db.execute("SELECT 1 FROM characters WHERE id=?", (cid,)).fetchone():
         return jsonify({"error": "Not found"}), 404
-    preview = next_level_preview(db, cid, sheet_for(db, cid))
+    try:
+        preview = next_level_preview(db, cid, sheet_for(db, cid), request.args.get("hp_roll", type=int))
+    except SheetError as e:
+        return jsonify({"error": str(e)}), 400
     return jsonify({"available": preview is not None, "preview": preview})
 
 
@@ -397,7 +400,8 @@ def do_level_up(cid):
     if not db.execute("SELECT 1 FROM characters WHERE id=?", (cid,)).fetchone():
         return jsonify({"error": "Not found"}), 404
     try:
-        changes = level_up(db, cid, sheet_for(db, cid))
+        hp_roll = (request.get_json(silent=True) or {}).get("hp_roll")
+        changes = level_up(db, cid, sheet_for(db, cid), hp_roll=hp_roll)
     except SheetError as e:
         return jsonify({"error": str(e)}), 400
     return jsonify(changes)
