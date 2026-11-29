@@ -598,3 +598,45 @@ STEPS = [
     ("superiority-dice-d10", _superiority_dice_d10),
     ("level-10", _level_10),
 ]
+
+
+# ── Levels ────────────────────────────────────────────────────────────────────
+# Max HP is rolled in the Level-up dialog, so no block sets it (ADR 0002).
+
+LEVELS = {
+    11: {
+        "abilities": [
+            {
+                "name": "Two Extra Attacks",
+                "type": "passive",
+                "description": "Attack three times whenever you take the Attack action on your turn.",
+            },
+            # Fighter-level scaling, now level 11
+            {
+                "name": "Second Wind",
+                "description": (
+                    "Bonus action: regain 1d10 + 11 (fighter level) HP. "
+                    "Also usable via Tactical Mind: expend a use to add 1d10 to a failed ability check "
+                    "(if the check still fails, the use is not expended). "
+                    "Tactical Shift: when activated as a bonus action, may move up to 15 ft without "
+                    "provoking Opportunity Attacks."
+                ),
+            },
+            {
+                "name": "Indomitable",
+                "description": (
+                    "When you fail a saving throw, reroll it with a bonus equal to your Fighter level (+11). "
+                    "You must use the new roll. Once per Long Rest."
+                ),
+            },
+            {
+                "name": "Maneuver: Rally",
+                "description": (
+                    "Bonus Action: expend 1 Superiority Die. An ally you can see gains temp HP equal to "
+                    "the die result + 5 (half fighter level, rounded down)."
+                ),
+            },
+        ],
+        "retire_abilities": ["Extra Attack"],
+    },
+}
