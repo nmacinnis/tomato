@@ -1,4 +1,4 @@
-// Stats, HP, hit dice, death saves, goodberries, notes, rest, delete.
+// Stats, HP, hit dice, death saves, goodberries, notes, rest.
 
 function editName() {
   const el = document.getElementById("char-name");
@@ -32,8 +32,8 @@ function renderCharacter() {
   document.title = char.name;
   const nameEl = document.getElementById("char-name");
   nameEl.textContent = char.name;
-  nameEl.style.cursor = "pointer";
-  nameEl.onclick = editName;
+  nameEl.style.cursor = sheetOwns("name") ? "" : "pointer";
+  nameEl.onclick = sheetOwns("name") ? null : editName;
   document.getElementById("char-subtitle").textContent =
     `${char.race} ${char.class} — Level ${char.level}`;
 
@@ -43,7 +43,8 @@ function renderCharacter() {
     const box = document.querySelector(`.stat-box[data-stat="${stat}"]`);
     box.querySelector(".stat-val").textContent = char[stat];
     box.querySelector(".stat-mod").textContent = modifier(char[stat]);
-    box.onclick = () => editStat(stat);
+    box.classList.toggle("sheet-owned", sheetOwns(stat));
+    box.onclick = sheetOwns(stat) ? null : () => editStat(stat);
   });
 
   renderSaves();
@@ -459,17 +460,4 @@ document.getElementById("long-rest-btn").onclick = async () => {
   )
     return;
   doRest("long");
-};
-
-// ── Delete character ─────────────────────────────────────────────────────────
-
-document.getElementById("delete-char-btn").onclick = async () => {
-  if (!confirm(`Delete ${char.name}? This cannot be undone.`)) return;
-  const res = await apiFetch(
-    `/api/characters/${CHARACTER_ID}`,
-    { method: "DELETE" },
-    "Failed to delete character."
-  );
-  if (!res) return;
-  window.location.href = "/";
 };

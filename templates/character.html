@@ -19,7 +19,6 @@
     </div>
     <div class="header-right">
       <button id="theme-btn" class="btn btn-sm">Theme</button>
-      <button id="delete-char-btn" class="btn btn-danger">Delete Character</button>
     </div>
   </header>
 
@@ -279,6 +278,7 @@
   <dialog id="ability-modal">
     <form id="ability-form">
       <h2 id="ability-modal-title">Add Ability</h2>
+      <p class="sheet-row-note" hidden>The rest of this comes from the Sheet.</p>
       <input type="hidden" name="id" />
       <label>Name <input name="name" required /></label>
       <label>Type
@@ -345,6 +345,7 @@
   <dialog id="item-modal">
     <form id="item-form">
       <h2 id="item-modal-title">Add Item</h2>
+      <p class="sheet-row-note" hidden>The rest of this comes from the Sheet.</p>
       <input type="hidden" name="id" />
       <label>Name <input name="name" required /></label>
       <label>Quantity <input name="quantity" type="number" min="1" value="1" /></label>

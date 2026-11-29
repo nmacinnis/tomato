@@ -44,6 +44,32 @@ async function apiFetch(url, opts = {}, errorMsg = "Request failed.") {
   return res;
 }
 
+// ── Sheet-owned fields ──────────────────────────────────────────────────────
+
+// Does the Sheet own this Character field? Seeding overwrites it, so the API refuses it.
+function sheetOwns(field) {
+  return (char.sheet_fields || []).includes(field);
+}
+
+// What the table may change on an ability or item the Sheet describes: its Play
+// state, plus flavor, which is the UI's own. The API refuses the rest.
+const SHEET_ROW_EDITABLE = new Set(["uses_remaining", "active", "quantity", "equipped", "flavor"]);
+
+// Editing a row the Sheet describes: hide and disable every field the table
+// can't change. Disabled fields are left out of the form's data.
+function lockSheetFields(form, row) {
+  const locked = !!row && !row.player_added;
+  for (const el of form.elements) {
+    if (!el.name || el.type === "hidden") continue;
+    const lock = locked && !SHEET_ROW_EDITABLE.has(el.name);
+    el.disabled = lock;
+    const label = el.closest("label");
+    if (label) label.hidden = lock;
+  }
+  form.querySelector(".sheet-row-note").hidden = !locked;
+  return locked;
+}
+
 // ── Character patch ─────────────────────────────────────────────────────────
 
 async function patchChar(fields) {

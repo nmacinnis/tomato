@@ -332,7 +332,7 @@ function renderAbilityCard(a) {
         ${showUseBtn ? `<button class="use-btn" data-id="${a.id}" data-rem="${rem ?? 99}">${isMetamagic ? "Use (1 SP)" : "Use"}</button>` : ""}
         ${endBtn}
         <button class="edit-ability-btn" data-id="${a.id}">Edit</button>
-        <button class="del-ability-btn" data-id="${a.id}">✕</button>
+        ${a.player_added ? `<button class="del-ability-btn" data-id="${a.id}">✕</button>` : ""}
       </div>
     </div>
     ${(a.spell_range || a.duration || a.concentration || a.components || a.save || a.attack) ? `
@@ -807,6 +807,7 @@ function openAbilityModal(ability = null) {
     abilityForm.id_field = null;
     abilityForm._uses_remaining = null;
   }
+  abilityForm.sheet_row = lockSheetFields(abilityForm, ability);
   abilityModal.showModal();
 }
 
@@ -816,6 +817,18 @@ document.getElementById("cancel-ability").onclick = () => abilityModal.close();
 abilityForm.onsubmit = async (e) => {
   e.preventDefault();
   const fd = new FormData(abilityForm);
+  if (abilityForm.sheet_row) {
+    // The Sheet owns the rest of the row; only flavor is the table's to change here.
+    const res = await apiFetch(
+      `/api/abilities/${abilityForm.id_field}`,
+      { method: "PUT", body: { flavor: fd.get("flavor") } },
+      "Failed to update ability."
+    );
+    if (!res) return;
+    abilityModal.close();
+    loadAbilities();
+    return;
+  }
   const body = Object.fromEntries(fd.entries());
   if (body.uses_max === "") body.uses_max = null;
   else body.uses_max = Number(body.uses_max);

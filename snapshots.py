@@ -87,7 +87,7 @@ def delete(conn, snapshot_id):
 
 
 def restore(conn, snapshot_id, sheet):
-    """Restore a Snapshot onto its Character. `sheet` is the Character's Sheet, or None."""
+    """Restore a Snapshot onto its Character. `sheet` is the Character's Sheet."""
     with transaction(conn):
         row = conn.execute(
             "SELECT character_id, label, taken_at, level, state FROM snapshots WHERE id=?", (snapshot_id,)
@@ -96,7 +96,7 @@ def restore(conn, snapshot_id, sheet):
             raise SnapshotError("No such Snapshot")
         cid, label, taken_at, level, state = row
         state = json.loads(state)
-        if sheet is not None and level not in sheet.describes():
+        if level not in sheet.describes():
             raise SnapshotError(
                 f"This Snapshot is at level {level}, but {sheet.name}'s Sheet only describes "
                 f"levels {sheet.base_level}–{sheet.max_level}"
@@ -111,19 +111,18 @@ def restore(conn, snapshot_id, sheet):
         for key, table in _TABLES:
             _restore_rows(conn, cid, table, state[key])
 
-        if sheet is not None:
-            try:
-                apply_sheet(conn, sheet, cid)
-            except SheetError as e:
-                raise SnapshotError(str(e)) from e
-            _, abilities, items = sheet.at(level)
-            for table, entries in (("abilities", abilities), ("inventory", items)):
-                described = {e["name"] for e in entries}
-                for rid, name in conn.execute(
-                    f"SELECT id, name FROM {table} WHERE character_id=? AND player_added=0", (cid,)
-                ).fetchall():
-                    if name not in described:
-                        conn.execute(f"DELETE FROM {table} WHERE id=?", (rid,))
+        try:
+            apply_sheet(conn, sheet, cid)
+        except SheetError as e:
+            raise SnapshotError(str(e)) from e
+        _, abilities, items = sheet.at(level)
+        for table, entries in (("abilities", abilities), ("inventory", items)):
+            described = {e["name"] for e in entries}
+            for rid, name in conn.execute(
+                f"SELECT id, name FROM {table} WHERE character_id=? AND player_added=0", (cid,)
+            ).fetchall():
+                if name not in described:
+                    conn.execute(f"DELETE FROM {table} WHERE id=?", (rid,))
 
 
 def diff(before, after):

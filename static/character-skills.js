@@ -41,21 +41,26 @@ function renderSkills() {
     const sign = total >= 0 ? "+" : "";
 
     const row = document.createElement("div");
-    row.className = "skill-row" + (proficient ? " skill-proficient" : "");
-    row.title = "Click to toggle proficiency";
+    const locked = sheetOwns("skill_proficiencies");
+    row.className =
+      "skill-row" +
+      (proficient ? " skill-proficient" : "") +
+      (locked ? " sheet-owned" : "");
+    row.title = locked ? "Set by the Sheet" : "Click to toggle proficiency";
     row.innerHTML = `
       <span class="skill-pip">${proficient ? "●" : "○"}</span>
       <span class="skill-name">${skill.name}</span>
       <span class="skill-stat">${skill.stat.toUpperCase()}</span>
       <span class="skill-val">${sign}${total}</span>
     `;
-    row.addEventListener("click", async () => {
-      const next = new Set(skillProfs);
-      if (proficient) next.delete(skill.key);
-      else next.add(skill.key);
-      await patchChar({ skill_proficiencies: [...next].join(",") });
-      renderSkills();
-    });
+    if (!locked)
+      row.addEventListener("click", async () => {
+        const next = new Set(skillProfs);
+        if (proficient) next.delete(skill.key);
+        else next.add(skill.key);
+        await patchChar({ skill_proficiencies: [...next].join(",") });
+        renderSkills();
+      });
     grid.appendChild(row);
   });
 
@@ -90,12 +95,16 @@ function renderLanguages() {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+  const locked = sheetOwns("languages");
+  document.querySelector(".languages-add").style.display = locked ? "none" : "";
   container.innerHTML = "";
   langs.forEach((lang) => {
     const chip = document.createElement("span");
     chip.className = "language-chip";
-    chip.innerHTML = `${escHtml(lang)}<button class="lang-remove" title="Remove">✕</button>`;
-    chip.querySelector(".lang-remove").addEventListener("click", async () => {
+    chip.innerHTML =
+      escHtml(lang) +
+      (locked ? "" : `<button class="lang-remove" title="Remove">✕</button>`);
+    chip.querySelector(".lang-remove")?.addEventListener("click", async () => {
       await patchChar({ languages: langs.filter((l) => l !== lang).join(",") });
       renderLanguages();
     });
