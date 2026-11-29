@@ -5,7 +5,7 @@ Tracks D&D 5e characters through play: their fixed build and the state that chan
 ## Language
 
 **Character**:
-A player character tracked by the app, together with its abilities and inventory.
+A player character tracked by the app, together with its abilities and inventory. Every Character has a Sheet; a Character comes into being only by Seeding its Sheet, never at the table.
 
 **Sheet**:
 The authored definition of a Character's build at each of its levels: race, class, ability scores, maximums, descriptions, weapon and spell details. Authored in code; the code's version wins.

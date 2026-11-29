@@ -195,6 +195,8 @@ class Sheet:
             )
         changed = {k for block in self.levels.values() for k in block.get("character", {})}
         character = {**{k: 0 for k in changed & _SLOT_MAXES}, **self.character}
+        _check_unique("abilities", self.abilities)
+        _check_unique("inventory", self.items)
         rows = {
             "abilities": {e["name"]: dict(e) for e in self.abilities},
             "inventory": {e["name"]: dict(e) for e in self.items},
@@ -206,6 +208,7 @@ class Sheet:
                 ("abilities", "abilities", "retire_abilities"),
                 ("inventory", "items", "retire_items"),
             ):
+                _check_unique(table, block.get(key, ()), f"{self.name} level {lvl}: ")
                 for entry in block.get(key, ()):
                     rows[table][entry["name"]] = {**rows[table].get(entry["name"], {}), **entry}
                 for retired in block.get(retire_key, ()):
@@ -243,9 +246,26 @@ def sheets():
 
 
 def sheet_for(conn, character_id):
-    """The Sheet for a Character in the database, or None if it has none."""
+    """The Sheet for a Character in the database. Every Character has one, so a
+    Character whose module has gone is an error, never something to clean up."""
     row = conn.execute("SELECT name FROM characters WHERE id=?", (character_id,)).fetchone()
-    return sheets().get(row[0]) if row else None
+    if row is None:
+        raise SheetError(f"No Character {character_id}")
+    sheet = sheets().get(row[0])
+    if sheet is None:
+        raise SheetError(f"{row[0]} has no Sheet in characters/ any more")
+    return sheet
+
+
+def sheet_fields(sheet, level):
+    """The `characters` columns the Sheet owns at `level`: Seeding overwrites them."""
+    character, _, _ = sheet.at(level)
+    return set(_sheet_part("characters", character))
+
+
+# Columns of a row the Sheet describes that Seeding overwrites. The rest of the
+# row is Play state, or belongs to the UI (e.g. `flavor`).
+SHEET_ROW_FIELDS = {table: {"name", *defaults} for table, defaults in _SHEET_DEFAULTS.items()}
 
 
 # ── Seeding ───────────────────────────────────────────────────────────────────
@@ -312,8 +332,6 @@ def level_up(conn, cid, sheet, *, hp_roll=None, dry_run=False):
     result is the preview, and `hp_roll` may be left out to preview the rest."""
     import snapshots  # deferred: snapshots builds on this module
 
-    if sheet is None:
-        raise SheetError("This Character has no Sheet to level up from")
     if hp_roll is None and not dry_run:
         raise SheetError("Roll for hit points to level up")
     with transaction(conn, commit=not dry_run):
@@ -359,8 +377,6 @@ def level_up(conn, cid, sheet, *, hp_roll=None, dry_run=False):
 
 def next_level_preview(conn, cid, sheet, hp_roll=None):
     """The Level-up the Character would get now, or None if its Sheet has no next level."""
-    if sheet is None:
-        return None
     level = conn.execute("SELECT level FROM characters WHERE id=?", (cid,)).fetchone()[0]
     if level + 1 > sheet.max_level:
         return None
@@ -454,13 +470,18 @@ def _check_entries(table, entries):
     allowed = {"name"} | PLAY_FIELDS[table] | _SHEET_DEFAULTS[table].keys()
     if table == "abilities":
         allowed |= {"spell"}
-    names = set()
     for entry in entries:
         unknown = entry.keys() - allowed
         if unknown:
             raise ValueError(f"{table} entry {entry.get('name')!r}: unknown fields {sorted(unknown)}")
+
+
+def _check_unique(table, entries, where=""):
+    """Entries are merged by name, so a repeated name would silently replace the first."""
+    names = set()
+    for entry in entries:
         if entry["name"] in names:
-            raise ValueError(f"{table}: duplicate entry {entry['name']!r}")
+            raise ValueError(f"{where}{table}: duplicate entry {entry['name']!r}")
         names.add(entry["name"])
 
 

@@ -82,12 +82,54 @@ def test_character_page_for_an_unknown_character_is_404(client, cid):
 def test_list_and_get_characters(client, cid):
     [listed] = client.get("/api/characters").get_json()
     got = client.get(f"/api/characters/{cid}").get_json()
-    assert listed == got
+    assert listed == {k: v for k, v in got.items() if k != "sheet_fields"}
     assert (got["name"], got["level"], got["max_hp"]) == ("Testa", 3, 18)
+
+
+def test_get_says_which_fields_the_sheet_owns(client, cid):
+    got = client.get(f"/api/characters/{cid}").get_json()
+    assert got["sheet_fields"] == ["class", "con", "hit_die", "name", "spell_slots_1_max"]
 
 
 def test_get_an_unknown_character_is_404(client, cid):
     assert client.get(f"/api/characters/{cid + 1}").status_code == 404
+
+
+def test_characters_come_only_from_seeding(client, cid):
+    """Every Character has a Sheet: the table can't create or delete one."""
+    assert client.post("/api/characters", json={"name": "Nobody"}).status_code == 405
+    assert client.delete(f"/api/characters/{cid}").status_code == 405
+    assert [c["name"] for c in client.get("/api/characters").get_json()] == ["Testa"]
+
+
+@pytest.mark.parametrize("field", ["level", "max_hp"])
+def test_put_refuses_what_only_level_up_changes(client, db, cid, field):
+    res = client.put(f"/api/characters/{cid}", json={field: 20, "hp": 1})
+
+    assert res.status_code == 400
+    assert repr(field) in res.get_json()["error"]
+    c = char(db, cid)
+    assert (c["level"], c["max_hp"], c["hp"]) == (3, 18, 18)  # nothing in the request is saved
+
+
+def test_put_refuses_sheet_fields(client, db, cid):
+    res = client.put(f"/api/characters/{cid}", json={"name": "Testy", "con": 18, "hp": 1})
+
+    assert res.status_code == 400
+    assert "['con', 'name']" in res.get_json()["error"]
+    c = char(db, cid)
+    assert (c["name"], c["con"], c["hp"]) == ("Testa", 14, 18)
+
+
+def test_put_allows_fields_the_sheet_leaves_alone(client, db, cid):
+    res = client.put(f"/api/characters/{cid}", json={"languages": "Common,Elvish", "str": 12})
+
+    assert res.status_code == 200
+    assert (char(db, cid)["languages"], char(db, cid)["str"]) == ("Common,Elvish", 12)
+
+
+def test_put_to_an_unknown_character_is_404(client, cid):
+    assert client.put(f"/api/characters/{cid + 1}", json={"hp": 1}).status_code == 404
 
 
 def test_put_saves_play_state(client, db, cid):
@@ -200,6 +242,51 @@ def test_delete_a_player_added_ability(client, db, cid):
     assert ability(db, cid, "Lucky Guess") is None
 
 
+def test_put_sheet_ability_refuses_sheet_fields(client, db, cid):
+    aid = ability_id(db, cid, "Arcane Recovery")
+
+    res = client.put(f"/api/abilities/{aid}", json={"name": "Arcane Discovery", "uses_max": 9, "uses_remaining": 0})
+
+    assert res.status_code == 400
+    assert "['name', 'uses_max']" in res.get_json()["error"]
+    a = ability(db, cid, "Arcane Recovery")
+    assert (a["uses_max"], a["uses_remaining"]) == (1, 1)
+
+
+def test_put_sheet_ability_allows_play_state_and_flavor(client, db, cid):
+    aid = ability_id(db, cid, "Arcane Recovery")
+
+    res = client.put(f"/api/abilities/{aid}", json={"uses_remaining": 0, "active": 1, "flavor": "quill scratches"})
+
+    assert res.status_code == 200
+    assert ability(db, cid, "Arcane Recovery")["flavor"] == "quill scratches"
+
+
+def test_put_player_added_ability_can_change_anything(client, db, cid):
+    aid = client.post(f"/api/characters/{cid}/abilities", json={"name": "Lucky Guess"}).get_json()["id"]
+
+    res = client.put(f"/api/abilities/{aid}", json={"name": "Lucky Hunch", "description": "once a day", "uses_max": 1})
+
+    assert res.status_code == 200
+    a = ability(db, cid, "Lucky Hunch")
+    assert (a["description"], a["uses_max"]) == ("once a day", 1)
+
+
+def test_delete_sheet_ability_is_refused(client, db, cid):
+    aid = ability_id(db, cid, "Arcane Recovery")
+
+    res = client.delete(f"/api/abilities/{aid}")
+
+    assert res.status_code == 400
+    assert "Sheet" in res.get_json()["error"]
+    assert ability(db, cid, "Arcane Recovery") is not None
+
+
+@pytest.mark.parametrize("method", ["put", "delete"])
+def test_unknown_ability_is_404(client, cid, method):
+    assert getattr(client, method)("/api/abilities/999", json={"uses_remaining": 0}).status_code == 404
+
+
 # ── Inventory ─────────────────────────────────────────────────────────────────
 
 
@@ -217,9 +304,86 @@ def test_add_change_and_delete_a_player_added_item(client, db, cid):
     assert [i["name"] for i in client.get(f"/api/characters/{cid}/inventory").get_json()] == ["Staff"]
 
 
+def staff_id(db, cid):
+    return db.execute("SELECT id FROM inventory WHERE character_id=? AND name='Staff'", (cid,)).fetchone()[0]
+
+
 def test_put_item_needs_at_least_one_known_field(client, db, cid):
-    iid = db.execute("SELECT id FROM inventory WHERE character_id=?", (cid,)).fetchone()[0]
-    assert client.put(f"/api/inventory/{iid}", json={"favourite_colour": "red"}).status_code == 400
+    assert client.put(f"/api/inventory/{staff_id(db, cid)}", json={"favourite_colour": "red"}).status_code == 400
+
+
+def test_put_sheet_item_refuses_sheet_fields(client, db, cid):
+    res = client.put(f"/api/inventory/{staff_id(db, cid)}", json={"weight": 1.0, "equipped": 1})
+
+    assert res.status_code == 400
+    assert "['weight']" in res.get_json()["error"]
+    assert db.execute("SELECT weight, equipped FROM inventory WHERE name='Staff'").fetchone()[:] == (4.0, 0)
+
+
+def test_put_sheet_item_allows_play_state_and_flavor(client, db, cid):
+    res = client.put(f"/api/inventory/{staff_id(db, cid)}", json={"quantity": 2, "equipped": 1, "flavor": "gnarled"})
+
+    assert res.status_code == 200
+    assert db.execute("SELECT quantity, equipped, flavor FROM inventory WHERE name='Staff'").fetchone()[:] == (
+        2,
+        1,
+        "gnarled",
+    )
+
+
+def test_delete_sheet_item_is_refused(client, db, cid):
+    res = client.delete(f"/api/inventory/{staff_id(db, cid)}")
+
+    assert res.status_code == 400
+    assert db.execute("SELECT 1 FROM inventory WHERE name='Staff'").fetchone() is not None
+
+
+@pytest.mark.parametrize("method", ["put", "delete"])
+def test_unknown_item_is_404(client, cid, method):
+    assert getattr(client, method)("/api/inventory/999", json={"quantity": 1}).status_code == 404
+
+
+# ── A Character whose Sheet is gone ───────────────────────────────────────────
+
+
+@pytest.fixture
+def orphan(cid, monkeypatch):
+    """Testa is still in the database, but its Sheet has been removed from code."""
+    register(monkeypatch)
+    return cid
+
+
+@pytest.mark.parametrize(
+    "method, path, body",
+    [
+        ("get", "/api/characters/{cid}/level-up", None),
+        ("post", "/api/characters/{cid}/level-up", {"hp_roll": 4}),
+        ("put", "/api/characters/{cid}", {"hp": 1}),
+    ],
+    ids=["preview", "level up", "put"],
+)
+def test_a_character_without_a_sheet_is_refused_not_deleted(client, db, orphan, method, path, body):
+    res = getattr(client, method)(path.format(cid=orphan), json=body)
+
+    assert res.status_code == 400
+    assert "no Sheet" in res.get_json()["error"]
+    assert char(db, orphan)["hp"] == 18
+
+
+def test_a_character_without_a_sheet_can_still_be_read(client, orphan):
+    got = client.get(f"/api/characters/{orphan}").get_json()
+    assert (got["name"], got["sheet_fields"]) == ("Testa", None)
+
+
+def test_restore_for_a_character_without_a_sheet_is_refused(client, db, cid, monkeypatch):
+    sid = client.post(f"/api/characters/{cid}/snapshots", json={}).get_json()["id"]
+    register(monkeypatch)
+
+    res = client.post(f"/api/snapshots/{sid}/restore")
+
+    assert res.status_code == 400
+    assert "no Sheet" in res.get_json()["error"]
+    assert len(client.get(f"/api/characters/{cid}/snapshots").get_json()) == 1
 
 
 # ── Level-up ──────────────────────────────────────────────────────────────────

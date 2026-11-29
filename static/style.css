@@ -234,7 +234,7 @@ main {
   cursor: pointer;
   transition: background 0.15s;
 }
-.stat-box:hover {
+.stat-box:not(.sheet-owned):hover {
   background: #1a4a7e;
 }
 .stat-label {
@@ -570,7 +570,7 @@ main {
   color: var(--muted);
   transition: background 0.1s;
 }
-.skill-row:hover {
+.skill-row:not(.sheet-owned):hover {
   background: var(--panel);
   color: var(--text);
 }
@@ -1031,6 +1031,21 @@ dialog h2,
 dialog h3 {
   color: var(--accent2);
   margin-bottom: 0.8rem;
+}
+
+dialog label[hidden] {
+  display: none;
+}
+
+.stat-box.sheet-owned,
+.skill-row.sheet-owned {
+  cursor: default;
+}
+
+.sheet-row-note {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0 0 0.7rem;
 }
 
 dialog label {

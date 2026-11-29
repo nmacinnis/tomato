@@ -123,13 +123,6 @@ def test_duplicate_seed_step_ids_are_rejected():
         Sheet(character={"name": "X", "level": 1, "max_hp": 1}, steps=(step, step))
 
 
-_DUPLICATES_MERGE = pytest.mark.xfail(
-    strict=True,
-    reason="Sheet.at collects entries by name, so a duplicate silently replaces the first before it's checked",
-)
-
-
-@_DUPLICATES_MERGE
 @pytest.mark.parametrize("table", ["abilities", "items"])
 def test_duplicate_entries_are_rejected(table):
     entries = ({"name": "Staff"}, {"name": "Staff"})
@@ -137,7 +130,6 @@ def test_duplicate_entries_are_rejected(table):
         Sheet(character={"name": "X", "level": 1, "max_hp": 1}, **{table: entries})
 
 
-@_DUPLICATES_MERGE
 def test_a_duplicate_a_level_creates_is_rejected():
     with pytest.raises(ValueError, match="duplicate entry 'Staff'"):
         Sheet(

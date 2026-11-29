@@ -141,7 +141,7 @@ function renderItemCard(item) {
       <div class="card-actions">
         <button class="equip-btn ${item.equipped ? "is-equipped" : ""}" data-id="${item.id}">${item.equipped ? "Equipped" : "Equip"}</button>
         <button class="edit-item-btn" data-id="${item.id}">Edit</button>
-        <button class="del-item-btn"  data-id="${item.id}">✕</button>
+        ${item.player_added ? `<button class="del-item-btn" data-id="${item.id}">✕</button>` : ""}
       </div>
     </div>
     <div class="item-meta">
@@ -166,7 +166,7 @@ function renderItemCard(item) {
     .querySelector(".edit-item-btn")
     .addEventListener("click", () => openItemModal(item));
 
-  div.querySelector(".del-item-btn").addEventListener("click", async () => {
+  div.querySelector(".del-item-btn")?.addEventListener("click", async () => {
     const res = await apiFetch(
       `/api/inventory/${item.id}`,
       { method: "DELETE" },
@@ -211,6 +211,7 @@ function openItemModal(item = null) {
   } else {
     itemForm.id_field = null;
   }
+  itemForm.sheet_row = lockSheetFields(itemForm, item);
   itemModal.showModal();
 }
 
@@ -220,6 +221,15 @@ document.getElementById("cancel-item").onclick = () => itemModal.close();
 itemForm.onsubmit = async (e) => {
   e.preventDefault();
   const fd = new FormData(itemForm);
+  if (itemForm.sheet_row) {
+    // The Sheet owns the rest of the row; these are the table's to change.
+    const body = { quantity: Number(fd.get("quantity")), equipped: !!fd.get("equipped"), flavor: fd.get("flavor") };
+    const res = await apiFetch(`/api/inventory/${itemForm.id_field}`, { method: "PUT", body }, "Failed to update item.");
+    if (!res) return;
+    itemModal.close();
+    loadInventory();
+    return;
+  }
   const body = Object.fromEntries(fd.entries());
   body.quantity = Number(body.quantity);
   body.weight = Number(body.weight);

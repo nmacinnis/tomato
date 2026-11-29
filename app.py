@@ -3,7 +3,7 @@ import sqlite3
 from flask import Flask, abort, jsonify, render_template, request
 
 import snapshots
-from characters import SheetError, level_up, next_level_preview, seed_all, sheet_for
+from characters import SHEET_ROW_FIELDS, SheetError, level_up, next_level_preview, seed_all, sheet_fields, sheet_for
 from database import DATABASE, close_db, get_db, init_db
 
 app = Flask(__name__)
@@ -43,50 +43,24 @@ def list_characters():
     return jsonify([dict(r) for r in rows])
 
 
-@app.route("/api/characters", methods=["POST"])
-def create_character():
-    data = request.json
-    db = get_db()
-    level = data.get("level", 1)
-    cur = db.execute(
-        """INSERT INTO characters
-           (name, race, class, level, hp, max_hp, ac, speed,
-            str, dex, con, int, wis, cha, notes, hit_dice_remaining)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-        (
-            data.get("name", "Unnamed Hero"),
-            data.get("race", "Human"),
-            data.get("class", "Fighter"),
-            level,
-            data.get("hp", 10),
-            data.get("max_hp", 10),
-            data.get("ac", 10),
-            data.get("speed", 30),
-            data.get("str", 10),
-            data.get("dex", 10),
-            data.get("con", 10),
-            data.get("int", 10),
-            data.get("wis", 10),
-            data.get("cha", 10),
-            data.get("notes", ""),
-            level,  # hit_dice_remaining starts at max
-        ),
-    )
-    db.commit()
-    return jsonify({"id": cur.lastrowid}), 201
-
-
 @app.route("/api/characters/<int:cid>", methods=["GET"])
 def get_character(cid):
     db = get_db()
     row = db.execute("SELECT * FROM characters WHERE id=?", (cid,)).fetchone()
     if not row:
         return jsonify({"error": "Not found"}), 404
-    return jsonify(dict(row))
+    try:
+        owned = sorted(sheet_fields(sheet_for(db, cid), row["level"]))
+    except SheetError:
+        owned = None  # reading is harmless; writes say what's wrong
+    return jsonify({**dict(row), "sheet_fields": owned})
+
+
+# Play state that only a Level-up (or restoring a Snapshot) changes (ADR 0001, 0002).
+_LEVEL_UP_FIELDS = {"level", "max_hp"}
 
 
 _CHAR_INT_RANGES = {
-    "level": (1, 20),
     "ac": (0, 30),
     "speed": (0, 120),
     "str": (1, 30),
@@ -101,18 +75,30 @@ _CHAR_INT_RANGES = {
 @app.route("/api/characters/<int:cid>", methods=["PUT"])
 def update_character(cid):
     data = request.json
+    db = get_db()
+    row = db.execute("SELECT level FROM characters WHERE id=?", (cid,)).fetchone()
+    if not row:
+        return jsonify({"error": "Not found"}), 404
+    try:
+        owned = sheet_fields(sheet_for(db, cid), row["level"])
+    except SheetError as e:
+        return jsonify({"error": str(e)}), 400
+    refused = []
+    if level_up_only := sorted(data.keys() & _LEVEL_UP_FIELDS):
+        refused.append(f"{level_up_only} change only at Level-up")
+    if from_sheet := sorted(data.keys() & owned):
+        refused.append(f"{from_sheet} come from the Sheet")
+    if refused:
+        return jsonify({"error": "; ".join(refused)}), 400
     # Clamp numeric fields to valid D&D ranges
     for field, (lo, hi) in _CHAR_INT_RANGES.items():
         if field in data:
             data[field] = max(lo, min(hi, int(data[field])))
-    db = get_db()
     fields = [
         "name",
         "race",
         "class",
-        "level",
         "hp",
-        "max_hp",
         "ac",
         "speed",
         "str",
@@ -152,12 +138,20 @@ def update_character(cid):
     return jsonify({"ok": True})
 
 
-@app.route("/api/characters/<int:cid>", methods=["DELETE"])
-def delete_character(cid):
-    db = get_db()
-    db.execute("DELETE FROM characters WHERE id=?", (cid,))
-    db.commit()
-    return jsonify({"ok": True})
+def _sheet_row_guard(db, table, row_id, data=None):
+    """None if the table may make this change to the row, else an error response.
+    Rows the Sheet describes take only Play state (and UI fields like flavor);
+    removing one is a Level-up's or a Seed step's job."""
+    row = db.execute(f"SELECT name, player_added FROM {table} WHERE id=?", (row_id,)).fetchone()
+    if not row:
+        return jsonify({"error": "Not found"}), 404
+    if row["player_added"]:
+        return None
+    if data is None:
+        return jsonify({"error": f"{row['name']} is on the Sheet; retire it in the Sheet's LEVELS"}), 400
+    if refused := sorted(data.keys() & SHEET_ROW_FIELDS[table]):
+        return jsonify({"error": f"{refused} come from the Sheet"}), 400
+    return None
 
 
 # ── Abilities ──────────────────────────────────────────────────────────────────
@@ -257,6 +251,8 @@ def update_ability(aid):
     if "recharge" in data and data["recharge"] not in _VALID_RECHARGE:
         return jsonify({"error": "recharge must be 'short', 'long', or null"}), 400
     db = get_db()
+    if refused := _sheet_row_guard(db, "abilities", aid, data):
+        return refused
     fields = [
         "name",
         "type",
@@ -290,6 +286,8 @@ def update_ability(aid):
 @app.route("/api/abilities/<int:aid>", methods=["DELETE"])
 def delete_ability(aid):
     db = get_db()
+    if refused := _sheet_row_guard(db, "abilities", aid):
+        return refused
     db.execute("DELETE FROM abilities WHERE id=?", (aid,))
     db.commit()
     return jsonify({"ok": True})
@@ -343,6 +341,8 @@ def create_item(cid):
 def update_item(iid):
     data = request.json
     db = get_db()
+    if refused := _sheet_row_guard(db, "inventory", iid, data):
+        return refused
     fields = [
         "name",
         "quantity",
@@ -374,6 +374,8 @@ def update_item(iid):
 @app.route("/api/inventory/<int:iid>", methods=["DELETE"])
 def delete_item(iid):
     db = get_db()
+    if refused := _sheet_row_guard(db, "inventory", iid):
+        return refused
     db.execute("DELETE FROM inventory WHERE id=?", (iid,))
     db.commit()
     return jsonify({"ok": True})
@@ -434,7 +436,7 @@ def restore_snapshot(sid):
         return jsonify({"error": "Not found"}), 404
     try:
         snapshots.restore(db, sid, sheet_for(db, cid))
-    except snapshots.SnapshotError as e:
+    except (SheetError, snapshots.SnapshotError) as e:
         return jsonify({"error": str(e)}), 400
     return jsonify({"ok": True})
 

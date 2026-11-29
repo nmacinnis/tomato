@@ -51,21 +51,31 @@ Three tables, all joined by `character_id`:
 
 ```
 GET  /api/characters
-POST /api/characters
-GET  /api/characters/:id
-PUT  /api/characters/:id
-DEL  /api/characters/:id
+GET  /api/characters/:id                  — includes sheet_fields: the columns its Sheet owns
+PUT  /api/characters/:id                  — 400 for level, max_hp or a Sheet-owned field
+POST /api/characters/:id/rest             — {"type": "short" | "long"}
+GET  /api/characters/:id/level-up         — preview (?hp_roll=N)
+POST /api/characters/:id/level-up         — {"hp_roll": N}
+GET|PUT /api/characters/:id/theme
 
 GET  /api/characters/:id/abilities
-POST /api/characters/:id/abilities
-PUT  /api/abilities/:id
-DEL  /api/abilities/:id
+POST /api/characters/:id/abilities        — creates a Player-added ability
+PUT  /api/abilities/:id                   — Sheet rows: Play state and flavor only
+DEL  /api/abilities/:id                   — Sheet rows: refused
 
 GET  /api/characters/:id/inventory
-POST /api/characters/:id/inventory
-PUT  /api/inventory/:id
-DEL  /api/inventory/:id
+POST /api/characters/:id/inventory        — creates a Player-added item
+PUT  /api/inventory/:id                   — Sheet rows: Play state and flavor only
+DEL  /api/inventory/:id                   — Sheet rows: refused
+
+GET  /api/characters/:id/snapshots
+POST /api/characters/:id/snapshots
+POST /api/snapshots/:id/restore
+DEL  /api/snapshots/:id
 ```
+
+There is no route to create or delete a Character: every Character comes from Seeding its Sheet.
+The API refuses any write that Seeding would undo, so edits can't silently revert on the next boot.
 
 ## Common commands
 
