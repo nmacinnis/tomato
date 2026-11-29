@@ -1233,16 +1233,20 @@ dialog textarea {
   color: var(--muted);
 }
 .snapshot-meta,
-.snapshot-empty {
+.snapshot-empty,
+.level-up-empty {
   font-size: 0.75rem;
   color: var(--muted);
 }
 
 /* ── Level-up ─────────────────────────────────────────────────────────────── */
 .btn-level-up {
-  margin-top: 0.3rem;
+  width: 100%;
   border: 1px solid var(--accent2);
   color: var(--accent2);
+}
+.level-up-empty {
+  margin: 0;
 }
 .level-up-preview {
   max-height: 55vh;

@@ -117,14 +117,13 @@ let levelUpPreview = null;
 async function loadLevelUp() {
   const res = await fetch(`/api/characters/${CHARACTER_ID}/level-up`);
   const btn = document.getElementById("level-up-btn");
-  if (!res.ok) {
-    btn.hidden = true;
-    return;
-  }
-  const body = await res.json();
-  levelUpPreview = body.preview;
-  btn.hidden = !body.available;
-  if (body.available) btn.textContent = `Level up → ${levelUpPreview.to_level}`;
+  const empty = document.getElementById("level-up-empty");
+  const body = res.ok ? await res.json() : null;
+  const available = Boolean(body && body.available);
+  levelUpPreview = body ? body.preview : null;
+  btn.hidden = !available;
+  empty.hidden = available;
+  if (available) btn.textContent = `Level up → ${levelUpPreview.to_level}`;
 }
 
 function renderChangeList(title, changes) {
