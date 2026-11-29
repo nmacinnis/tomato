@@ -32,6 +32,7 @@ static/
   app.js        — Shared utilities (loadCharacters, escHtml, modifier)
   character.js  — Character sheet interactions
   character-snapshots.js — Snapshots panel + Level-up preview dialog
+  sheet-nav.js  — Mobile bottom bars to jump between sheet sections and ability groups
 requirements.txt
 Procfile        — gunicorn entry point for Railway
 ```

@@ -717,13 +717,19 @@ async function loadAbilities() {
   ABILITY_GROUPS.forEach(({ key, label }) => {
     const header = document.createElement("div");
     header.className = "ability-group-header";
+    header.id = `ability-group-${key}`; // jump target for sheet-nav.js
     header.textContent = label;
     list.appendChild(header);
 
     if (key === "action") renderStandardActions(list, currentItems);
 
     if (grouped[key] && grouped[key].length > 0)
-      grouped[key].forEach((a) => list.appendChild(renderAbilityCard(a)));
+      grouped[key].forEach((a) => {
+        const card = renderAbilityCard(a);
+        // Marks spells for the Spells jump in sheet-nav.js (Goodberry has no spell_level).
+        if (a.spell_level != null || a.components) card.classList.add("spell-card");
+        list.appendChild(card);
+      });
   });
 
   renderActiveSpells(currentAbilities);

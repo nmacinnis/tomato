@@ -1330,3 +1330,87 @@ a.rules-toggle:hover {
 .srd-credit a {
   color: inherit;
 }
+
+/* ── Mobile section jump bars (sheet-nav.js) ─────────────────────────────── */
+.sheet-nav-dock {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --sheet-nav-h: 3.25rem;
+    --sheet-nav-sub-h: 2.5rem;
+  }
+
+  .sheet-nav-dock {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--surface);
+    border-top: 2px solid var(--panel);
+  }
+  body.typing .sheet-nav-dock {
+    display: none;
+  }
+
+  .sheet-nav {
+    display: flex;
+    height: var(--sheet-nav-h);
+  }
+  /* The ability-group row shows only while you're in the Abilities panel. */
+  .sheet-nav-abilities {
+    display: none;
+    height: var(--sheet-nav-sub-h);
+    border-bottom: 1px solid var(--border);
+  }
+  body.in-abilities .sheet-nav-abilities {
+    display: flex;
+  }
+
+  .sheet-nav button {
+    flex: 1 1 0;
+    min-width: 0;
+    background: none;
+    border: none;
+    border-top: 3px solid transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sheet-nav-abilities button {
+    font-size: 0.75rem;
+  }
+  .sheet-nav button[hidden] {
+    display: none;
+  }
+  .sheet-nav button.active {
+    color: var(--text);
+    border-top-color: var(--accent);
+  }
+
+  /* Leave room for the bar at the end of the page, and land headings just below the top. */
+  body.has-sheet-nav {
+    padding-bottom: var(--sheet-nav-h);
+  }
+  #death-saves-heading,
+  #abilities-panel,
+  #skills-panel,
+  #inventory-panel,
+  .ability-group-header,
+  .spell-card {
+    scroll-margin-top: 0.5rem;
+  }
+
+  body.has-sheet-nav .toast {
+    bottom: calc(var(--sheet-nav-h) + 0.75rem);
+  }
+  body.has-sheet-nav.in-abilities .toast {
+    bottom: calc(var(--sheet-nav-h) + var(--sheet-nav-sub-h) + 0.75rem);
+  }
+}

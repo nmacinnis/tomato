@@ -6,7 +6,7 @@
   <title>Character Sheet</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
-<body>
+<body class="has-sheet-nav">
   <header>
     <a href="/" class="back-link">← All Characters</a>
     <div id="char-title">
@@ -180,7 +180,7 @@
       </form>
       <ul id="snapshot-list" class="snapshot-list"></ul>
 
-      <h2>Death Saves <span class="ds-adv-badge" id="ds-adv-badge" hidden>ADV</span></h2>
+      <h2 id="death-saves-heading">Death Saves <span class="ds-adv-badge" id="ds-adv-badge" hidden>ADV</span></h2>
       <div class="death-saves">
         <div id="ds-save-bonus" class="ac-breakdown"></div>
         <div class="ds-row">
@@ -214,7 +214,7 @@
     </section>
 
     <!-- Middle column: Abilities (spans remaining columns) -->
-    <section class="panel abilities-panel">
+    <section class="panel abilities-panel" id="abilities-panel">
       <div class="panel-header">
         <h2>Abilities</h2>
         <button class="btn btn-primary btn-sm" id="add-ability-btn">+ Add</button>
@@ -223,7 +223,7 @@
     </section>
 
     <!-- Full-width: Skills -->
-    <section class="panel skills-panel">
+    <section class="panel skills-panel" id="skills-panel">
       <h2>Skills &amp; Tools</h2>
       <div id="skills-grid" class="skills-grid"></div>
       <h2>Languages</h2>
@@ -235,7 +235,7 @@
     </section>
 
     <!-- Full-width: Inventory -->
-    <section class="panel skills-panel">
+    <section class="panel skills-panel" id="inventory-panel">
       <div class="panel-header">
         <h2>Inventory</h2>
         <button class="btn btn-primary btn-sm" id="add-item-btn">+ Add</button>
@@ -252,6 +252,25 @@
     The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at
     <a href="https://creativecommons.org/licenses/by/4.0/legalcode">https://creativecommons.org/licenses/by/4.0/legalcode</a>.
   </footer>
+
+  <!-- Mobile: jump to a section (see sheet-nav.js) -->
+  <div class="sheet-nav-dock">
+    <nav class="sheet-nav sheet-nav-abilities" aria-label="Jump to ability group">
+      <button type="button" data-target="ability-group-action">Action</button>
+      <button type="button" data-target="spells">Spells</button>
+      <button type="button" data-target="ability-group-bonus_action">Bonus</button>
+      <button type="button" data-target="ability-group-reaction">Reaction</button>
+      <button type="button" data-target="ability-group-free_action">Free</button>
+      <button type="button" data-target="ability-group-passive">Passive</button>
+    </nav>
+    <nav class="sheet-nav sheet-nav-main" aria-label="Jump to section">
+      <button type="button" data-target="top">Top</button>
+      <button type="button" data-target="death-saves-heading">Saves</button>
+      <button type="button" data-target="abilities-panel">Abilities</button>
+      <button type="button" data-target="skills-panel">Skills</button>
+      <button type="button" data-target="inventory-panel">Items</button>
+    </nav>
+  </div>
 
   <!-- Ability Modal -->
   <dialog id="ability-modal">
@@ -421,5 +440,6 @@
   <script src="/static/character-theme.js"></script>
   <script src="/static/character-snapshots.js"></script>
   <script src="/static/character.js"></script>
+  <script src="/static/sheet-nav.js"></script>
 </body>
 </html>
